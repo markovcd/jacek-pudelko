@@ -145,6 +145,12 @@ button:focus-visible, input:focus-visible { outline: 3px solid #fff; outline-off
 #gotcha .poster b { position: absolute; left: -12%; right: -12%; top: 34%; font: 700 calc(var(--u) * 4.4)/1 var(--head); color: #e3261a; border: calc(var(--u) * .45) solid #e3261a; border-radius: calc(var(--u) * .6); padding: .22em 0 .04em; background: rgba(255, 246, 226, .82); rotate: -14deg; animation: stamp .26s .5s var(--back) backwards; }
 #gotcha .fooled .poster b { color: #c2187a; border-color: #c2187a; } #gotcha .fooled .jacek { animation: none; rotate: 7deg; } #gotcha .fooled .bl { transform: translateY(-9px) rotate(-14deg); } #gotcha .fooled .br { transform: translateY(-9px) rotate(14deg); }
 
+.notice { width: calc(var(--u) * 78); display: grid; grid-template-columns: 30fr 42fr; gap: calc(var(--u) * 3); align-items: center; text-align: left; padding: calc(var(--u) * 3.4) calc(var(--u) * 3); animation: toss .6s var(--out); }
+.notice .twist { width: 100%; animation: reveal .7s .4s var(--back) backwards, sway 3s 1.2s infinite ease-in-out; }
+.notice h2 { font: 700 calc(var(--u) * 7)/.95 var(--head); margin: calc(var(--u) * .4) 0 calc(var(--u) * .8); animation: stamp .35s .6s var(--back) backwards; } .notice p { font-size: calc(var(--u) * 2.3); }
+#tonight { position: absolute; left: 50%; bottom: calc(var(--u) * .5); transform: translateX(-50%); display: flex; align-items: center; gap: calc(var(--u) * .8); white-space: nowrap; background: var(--paper); border: calc(var(--u) * .22) solid var(--ink); border-radius: calc(var(--u) * .7); padding: calc(var(--u) * .15) calc(var(--u) * 1.2); font-size: calc(var(--u) * 1.45); }
+#tonight .twist { width: calc(var(--u) * 3.1); } #tonight b { font: 700 calc(var(--u) * 2.1)/1 var(--head); padding-top: .2em; }
+
 #skip { position: absolute; right: calc(var(--u) * 2); bottom: calc(var(--u) * 2); border: 0; border-radius: calc(var(--u) * .5); background: var(--ink); color: #fff; padding: calc(var(--u) * 1) calc(var(--u) * 1.6); }
 #tools { position: fixed; bottom: 0; left: 0; display: flex; gap: 14px; align-items: center; padding: 9px 14px; background: var(--ink); color: #fff; font: 600 13px var(--text); opacity: 0; transition: opacity .2s; border-radius: 0 8px 0 0; z-index: 5; }
 .awake #tools, #tools:focus-within { opacity: 1; }

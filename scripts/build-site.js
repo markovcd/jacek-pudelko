@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const site = process.argv[2] ?? `${root}site`;
-const SHARED = ['host.js', 'game.js', 'world.js', 'lines.js', 'qr.js']; // the game itself, which then runs in the browser
+const SHARED = ['host.js', 'game.js', 'twists.js', 'world.js', 'lines.js', 'qr.js']; // the game itself, which then runs in the browser
 
 await rm(site, { recursive: true, force: true });
 await cp(`${root}public`, site, { recursive: true });

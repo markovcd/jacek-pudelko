@@ -276,6 +276,7 @@ export function createScene(canvas, over) {
   const claws = [false, true].map((shut) => asImage(claw(shut).replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"')));
   const snacks = SNACKS.map((_, i) => asImage(snack(i)));
   const torch = glow(1024, [[0, 'rgba(3,15,13,0)'], [0.1, 'rgba(3,15,13,0)'], [0.24, 'rgba(3,15,13,.5)'], [0.4, 'rgba(3,15,13,.64)'], [1, 'rgba(3,15,13,.66)']]);
+  const night = glow(1024, [[0, 'rgba(1,7,6,0)'], [0.07, 'rgba(1,7,6,.05)'], [0.13, 'rgba(1,7,6,.9)'], [0.2, 'rgba(1,7,6,.975)'], [1, 'rgba(1,7,6,.975)']]);
   const warm = glow(256, [[0, 'rgba(255,226,150,.55)'], [0.4, 'rgba(255,214,120,.2)'], [1, 'rgba(255,200,90,0)']]);
   const lamp = glow(256, [[0, 'rgba(255,240,200,.5)'], [0.35, 'rgba(230,240,200,.22)'], [1, 'rgba(150,220,190,0)']]);
   const frost = sheet(400, 225, (g) => {
@@ -515,6 +516,48 @@ export function createScene(canvas, over) {
     c.restore();
   }
 
+  /** A waxed floor: moving streaks of light. */
+  function wax() {
+    c.fillStyle = 'rgba(165,232,255,.17)';
+    c.fillRect(0, 236, W, H);
+    c.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 7; i++) {
+      const x = ((i * 290 + now * 46) % 2100) - 280;
+      const g = c.createLinearGradient(x, 0, x + 130, 0);
+      g.addColorStop(0, 'rgba(210,245,255,0)');
+      g.addColorStop(0.5, `rgba(210,245,255,${0.13 + 0.05 * Math.sin(now * 2 + i)})`);
+      g.addColorStop(1, 'rgba(210,245,255,0)');
+      c.fillStyle = g;
+      c.beginPath();
+      c.moveTo(x + 250, 236); c.lineTo(x + 380, 236); c.lineTo(x + 130, H); c.lineTo(x, H);
+      c.fill();
+    }
+    c.globalCompositeOperation = 'source-over';
+  }
+
+  /** The one place with a snack. */
+  function delivery(st) {
+    c.globalCompositeOperation = 'lighter';
+    c.globalAlpha = 0.75 + 0.2 * Math.sin(now * 5);
+    c.drawImage(warm, st.x - 230, st.y - 190, 460, 380);
+    c.globalAlpha = 1;
+    c.globalCompositeOperation = 'source-over';
+    const y = st.y - 118 + Math.sin(now * 6) * 11;
+    c.strokeStyle = INK;
+    c.lineWidth = 5;
+    c.lineJoin = 'round';
+    poly(c, '#ffd23a', st.x - 15, y - 34, st.x + 15, y - 34, st.x + 15, y - 10, st.x + 32, y - 10, st.x, y + 20, st.x - 32, y - 10, st.x - 15, y - 10);
+  }
+
+  /** In the dark, only eyes can be seen. All of them, so they say nothing about who is inside. */
+  function glints() {
+    c.fillStyle = 'rgba(255,255,255,.5)';
+    for (const b of boxes.values()) {
+      if (Math.hypot(b.x - cursor.x, b.y - 26 - cursor.y) < 200 || (now * 0.9 + b.id * 1.37) % 3.7 < 0.9) continue;
+      for (const d of [-7.5, 7.5]) { c.beginPath(); c.arc(b.x + d + b.face * 2, b.y - 33 - Math.sin((b.hop / 100) * Math.PI) * 52, 2.7, 0, TAU); c.fill(); }
+    }
+  }
+
   function aim() {
     const hot = cursor.target >= 0 && !cursor.jam;
     cursor.grip = mix(cursor.grip ?? 0, hot ? 1 : 0, 0.25);
@@ -633,8 +676,10 @@ export function createScene(canvas, over) {
     c.translate(-camera.x, -camera.y);
     c.drawImage(ground, 0, 0, W, H);
 
+    const twist = ['play', 'final', 'reveal'].includes(state.phase) ? state.twist?.id : null;
+    if (twist === 'ice') wax();
     c.globalCompositeOperation = 'lighter'; // lamps on long cables
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < (twist === 'dark' && state.phase === 'play' ? 0 : 5); i++) {
       const x = 160 + i * 320 + Math.sin(now * 0.7 + i * 1.9) * 16;
       c.globalAlpha = (state.phase === 'final' ? 0.34 : 0.56) + (state.phase === 'lobby' ? 0.12 * (1 - beat) : 0);
       c.drawImage(lamp, x - 300, 270 + (i % 2) * 210 - 120, 600, 440);
@@ -665,6 +710,8 @@ export function createScene(canvas, over) {
       }
       const img = snacks[i];
       if (!img.width) return;
+      if (state.hot != null && state.hot !== i) return; // an empty pallet
+      if (state.hot === i) delivery(st);
       const wob = robbed ? Math.sin(t * 24) * 0.22 * (1 - t) : Math.sin(now * 1.4 + i) * 0.025;
       const size = 112 * (robbed ? 1 + Math.sin(Math.min(1, t * 4) * Math.PI) * 0.22 : 1);
       c.fillStyle = 'rgba(40,20,5,.35)';
@@ -706,7 +753,8 @@ export function createScene(canvas, over) {
       c.globalCompositeOperation = 'source-over';
     }
     if (cursor && state.phase === 'play') {
-      c.drawImage(torch, cursor.x - 1750, cursor.y - 1750, 3500, 3500);
+      c.drawImage(twist === 'dark' ? night : torch, cursor.x - 1750, cursor.y - 1750, 3500, 3500);
+      if (twist === 'dark') glints();
       c.globalCompositeOperation = 'lighter';
       c.globalAlpha = 0.6;
       c.drawImage(warm, cursor.x - 330, cursor.y - 330, 660, 660);
@@ -796,6 +844,11 @@ export function createScene(canvas, over) {
         }
         if (d.kind !== 'empty' && !d.crane) floats.push({ text: d.kind === 'bait' ? 'Fooled!' : '+200', x: d.x, y: d.y - 120, at: now, color: d.kind === 'bait' ? '#ff9dbb' : '#b9ef72' });
       }, 160);
+    },
+    /** Every box shakes, so that nobody can tell between which ones somebody moved. */
+    shuffle() {
+      flickerAt = now;
+      for (const b of boxes.values()) { b.leanV += Math.random() < 0.5 ? -7 : 7; b.land = now; dust(b.x, b.y, 3, 70); }
     },
     snack(i) {
       thefts[i] = now;

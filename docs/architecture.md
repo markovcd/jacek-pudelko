@@ -18,6 +18,7 @@ One program decides everything: where each box is, who is hiding, who was caught
 | --- | --- |
 | `src/world.js` | The boxes: walking, hopping, obeying orders. Knows nothing about players' names or points |
 | `src/game.js` | The rules: phases, roles, points, robots. Only moves when `tick(dt)` is called |
+| `src/twists.js` | What changes from shift to shift |
 | `src/lines.js` | Everything Jacek says |
 | `src/host.js` | Who is connected, and what each of them is sent |
 | `src/qr.js` | QR codes (version 3, up to 53 bytes) |
@@ -30,7 +31,7 @@ One program decides everything: where each box is, who is hiding, who was caught
 | `voice/` | Optional: the neural voice, in a process of its own |
 | `scripts/` | Builds the site, records lines, installs the voice |
 
-`src/game.js`, `world.js`, `lines.js`, `host.js` and `qr.js` run in Node and in browsers, so they use nothing that only one of them has.
+`src/game.js`, `world.js`, `twists.js`, `lines.js`, `host.js` and `qr.js` run in Node and in browsers, so they use nothing that only one of them has.
 
 ## Rules this design follows
 

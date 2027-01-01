@@ -28,6 +28,7 @@ npm run build            # the serverless version, in site/
 | File | Checks |
 | --- | --- |
 | `test/game.test.js` | Whole games with 5 to 8 robots, points, orders, roles, sleeping phones, and that the screen never learns who is who |
+| `test/twists.test.js` | Each of the seven twists, and the order in which they come |
 | `test/host.test.js` | Connections: joining, returning, removing, and what each side is told |
 | `test/server.test.js` | Eight phones over the real network address, and broken or hostile messages |
 | `test/music.test.js` | Complete bars, playable notes, tuning, no clipping |
@@ -46,5 +47,6 @@ A QR code holds 53 characters. If the address of your site is longer, the lobby 
 
 - **What Jacek says:** `src/lines.js`, then `npm run voice:record`. A test fails if a recording is missing.
 - **Rules and points:** the constants at the top of `src/game.js` and `src/world.js`. Please also update [game-design.md](game-design.md).
+- **A new twist:** its words in `src/twists.js`, a line `twist_…` in `src/lines.js`, what it does in `src/game.js`, a picture in `twistArt()` in `public/art.js`, and a test.
 - **Music:** `public/tunes.js`. Wrong bar lengths are reported at once.
 - **Messages:** keep [protocol.md](protocol.md) up to date.

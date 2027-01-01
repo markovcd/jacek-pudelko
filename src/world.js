@@ -33,9 +33,13 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const inZone = (p, zone) => p.x >= zone[0] && p.x <= zone[1];
 
 export class World {
-  constructor(count, { disobey = DISOBEY } = {}) {
+  constructor(count, { disobey = DISOBEY, slippery = false } = {}) {
     this.time = 0;
     this.disobey = disobey;
+    this.push = slippery ? SPEED / 0.9 : PUSH;
+    this.slippery = slippery;
+    /** The station that draws a crowd, if there is one. */
+    this.favourite = null;
     this.order = null;
     this.boxes = Array.from({ length: count }, (_, id) => ({
       id, x: rand(FIELD.x0, FIELD.x1), y: rand(FIELD.y0, FIELD.y1), heading: rand(0, 6.28),
@@ -66,11 +70,13 @@ export class World {
     return true;
   }
 
-  shout(type) {
-    this.order = { type, left: ORDERS[type].time, age: 0 };
+  /** A trap is an order that nobody should follow. */
+  shout(type, { trap = false } = {}) {
+    this.order = { type, trap, left: trap ? 5 : ORDERS[type].time, age: 0 };
     for (const b of this.boxes) {
       b.react = rand(0.5, GRACE - 0.2);
-      b.obeys = Math.random() >= (b.pilot?.disobey ?? this.disobey);
+      const fails = Math.random() < (b.pilot?.disobey ?? this.disobey);
+      b.obeys = trap ? fails : !fails;
       b.hopped = false;
       b.fault = false;
     }
@@ -80,6 +86,7 @@ export class World {
   breaking(box) {
     const o = this.order;
     if (!o) return false;
+    if (o.trap) return o.type === 'hop' && o.age > 0.4 && box.hopped; // standing still, or walking left, may be a coincidence
     if (o.type === 'freeze') return o.age > GRACE && box.moving;
     if (o.left > 0) return false;
     if (o.type === 'hop') return !box.hopped;
@@ -123,7 +130,7 @@ export class World {
     }
     if (!b.goal) {
       const errand = b.pilot?.errand?.();
-      const spot = errand ?? (Math.random() < 0.65 ? pick(STATIONS) : { x: rand(FIELD.x0, FIELD.x1), y: rand(FIELD.y0, FIELD.y1) });
+      const spot = errand ?? (this.favourite !== null && Math.random() < 0.45 ? STATIONS[this.favourite] : Math.random() < 0.65 ? pick(STATIONS) : { x: rand(FIELD.x0, FIELD.x1), y: rand(FIELD.y0, FIELD.y1) });
       const spread = errand ? 55 : 75;
       b.goal = { x: clamp(spot.x + rand(-spread, spread), FIELD.x0, FIELD.x1), y: clamp(spot.y + rand(-spread, spread) * 0.8, FIELD.y0, FIELD.y1) };
       if (listening && zone && !inZone(b.goal, zone)) b.goal = null;
@@ -148,6 +155,7 @@ export class World {
       const wish = input === undefined ? this.think(b, dt) : input;
       b.moving = wish !== null;
       // Everyone turns, starts and stops in the same way, so steering style gives nobody away.
+      if (this.slippery) { this.slide(b, wish, dt); continue; }
       if (b.moving) {
         const turn = Math.atan2(Math.sin(wish - b.heading), Math.cos(wish - b.heading));
         if (b.v === 0) b.heading = wish;
@@ -164,6 +172,24 @@ export class World {
       this.order.left -= dt;
     }
   }
+
+  /** On a waxed floor, boxes keep going where they were going. */
+  slide(b, wish, dt) {
+    const want = b.moving ? { x: Math.cos(wish) * SPEED, y: Math.sin(wish) * SPEED } : { x: 0, y: 0 };
+    const now = { x: Math.cos(b.heading) * b.v, y: Math.sin(b.heading) * b.v };
+    const gap = Math.hypot(want.x - now.x, want.y - now.y);
+    const k = gap ? Math.min(1, (this.push * dt) / gap) : 0;
+    const x = now.x + (want.x - now.x) * k;
+    const y = now.y + (want.y - now.y) * k;
+    b.v = Math.hypot(x, y);
+    if (b.v > 1) b.heading = Math.atan2(y, x);
+    b.x = clamp(b.x + x * dt, FIELD.x0, FIELD.x1);
+    b.y = clamp(b.y + y * dt, FIELD.y0, FIELD.y1);
+    if ((b.x === FIELD.x0 || b.x === FIELD.x1 || b.y === FIELD.y0 || b.y === FIELD.y1) && !b.moving) b.v = 0;
+  }
+
+  /** True when this box stands still, and is not only sliding. */
+  still(box) { return !box.moving && box.v < 15; }
 
   spread(boxes, dt) {
     for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {

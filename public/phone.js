@@ -1,5 +1,5 @@
 import { cleanCode, openLink, serverless } from './link.js';
-import { SNACKS, animal, asImage, claw, cutter, jacek, peeking, snack } from './art.js';
+import { SNACKS, animal, asImage, claw, cutter, jacek, megaphone, peeking, snack, twistArt } from './art.js';
 
 const $ = (id) => document.getElementById(id);
 // "/play?seat=2" lets one browser hold several players, which helps when testing.
@@ -32,6 +32,9 @@ const ARROW = {
 };
 const orderIcon = (type) => `<svg class="order-icon ${type}" viewBox="0 0 60 60" aria-hidden="true"><path fill-rule="evenodd" d="${ARROW[type]}"/></svg>`;
 
+/** What the inspector should keep in mind, for the twists that change it. */
+const INSPECT = { dark: 'Your torch is the only light.', says: 'Who obeys without “Jacek says”?', opposite: 'Real boxes do the opposite.', ice: 'Everything slides. Aim ahead!' };
+
 /** What to show right now: title, text, controls (walk, inspect, map or none), a picture, and a mood. */
 function scene(v) {
   const { phase, role } = v;
@@ -44,17 +47,19 @@ function scene(v) {
   if (phase === 'rules') return { title: 'Look at the big screen', text: 'Jacek is explaining the rules. He will not repeat himself.', pic: jacek() };
   if (phase === 'card') return v.final ? { title: 'The last shift', text: 'Everybody hides. Jacek is watching.', pic: jacek() }
     : role === 'inspector' ? { title: 'You are the inspector!', text: 'Find the animals. Cut open their boxes.', pic: cutter() } : { title: 'Get in the box', text: `${v.inspector} is the inspector.`, pic: me };
+  if (phase === 'twist') return { title: v.twist.title, text: v.twist.text, pic: twistArt(v.twist.id) };
   if (phase === 'reveal') return v.gain ? { title: `+${v.gain}`, text: 'points this shift', pic: me, mood: 'party' } : { title: 'Nothing!', text: 'No points this shift.', pic: me };
   if (phase === 'board') return { title: `Place ${v.place}`, text: `${v.me.score} points`, pic: me, mood: v.place === 1 ? 'party' : '' };
   if (phase === 'awards') return { title: 'Awards', text: 'Look at the big screen.', pic: me };
   if (phase === 'podium') return v.place === 1 ? { title: 'You won!', text: `${v.me.score} points`, pic: me, mood: 'party' } : { title: `Place ${v.place} of ${v.of}`, text: `${v.me.score} points`, pic: me };
-  if (role === 'inspector') return phase === 'hide' ? { title: 'Lights out', text: 'They are hiding. Get ready.', pic: cutter() } : { title: `${v.scans} ${v.scans === 1 ? 'cut' : 'cuts'} left`, text: 'Who walks like an animal? Who ignores orders?', controls: 'inspect' };
+  if (role === 'inspector') return phase === 'hide' ? { title: 'Lights out', text: 'They are hiding. Get ready.', pic: cutter() } : { title: `${v.scans} ${v.scans === 1 ? 'cut' : 'cuts'} left`, text: v.twist?.hint && ['dark', 'says', 'opposite', 'ice'].includes(v.twist.id) ? INSPECT[v.twist.id] : 'Who walks like an animal? Who ignores orders?', controls: 'inspect' };
   if (!role) return { title: 'You join the next shift', text: 'Watch the big screen until then.', pic: me };
   if (role === 'out') return { title: 'Recycled!', text: 'Jacek saw you. Your snacks still count.', pic: me, mood: 'shut' };
+  if (phase === 'hide' && v.twist?.id === 'blind') return { title: 'No signal', text: 'Find yourself on the big screen.', controls: 'map' };
   if (phase === 'hide') return { title: 'This is you', text: 'Remember where your box stands.', controls: 'map' };
-  if (v.order) return { title: v.order.text, text: role === 'bait' ? 'You are bait. Disobey, if you like!' : 'Do it, or everyone will see you.', controls: 'walk', pic: orderIcon(v.order.type) };
+  if (v.order) return { title: v.order.text, text: role === 'bait' ? 'You are bait. Disobey, if you like!' : v.order.type ? 'Do it, or everyone will see you.' : v.twist?.id === 'says' ? 'Did Jacek say “Jacek says”?' : v.twist?.id === 'opposite' ? 'Listen. Then do the opposite!' : 'Listen to Jacek!', controls: 'walk', pic: v.order.type ? orderIcon(v.order.type) : megaphone() };
   if (role === 'bait') return v.boxed ? { title: 'You are bait!', text: 'Act suspicious. If the inspector opens you: +150.', controls: 'walk', pic: animal(v.me.animal) } : { title: 'Caught!', text: 'Finding you a new box. Now you want to be opened.', pic: me };
-  return { title: `Steal: ${stations[v.snack].name}`, text: 'Walk there, then stand still.', controls: 'walk', pic: snack(v.snack) };
+  return { title: `Steal: ${stations[v.snack].name}`, text: v.twist?.hint ?? 'Walk there, then stand still.', controls: 'walk', pic: snack(v.snack) };
 }
 
 let shown = '';
@@ -98,7 +103,7 @@ function render() {
   $('ready').textContent = view.me.ready ? 'Wait, not ready' : 'Ready';
   $('ready').classList.toggle('on', view.me.ready);
   document.body.dataset.role = ['hide', 'play', 'card'].includes(view.phase) ? view.role ?? '' : '';
-  if (view.order && controls === 'walk' && view.role === 'thief') document.body.dataset.order = view.order.type;
+  if (view.order && controls === 'walk' && view.role === 'thief') document.body.dataset.order = view.order.type ?? 'any';
   else delete document.body.dataset.order;
   if (controls !== 'walk') release();
 }
@@ -139,6 +144,20 @@ function floor(w, h) {
   return plan;
 }
 
+/** The map still shows the snacks, but not you. */
+function noSignal(now) {
+  for (let i = 0; i < 90; i++) { const r = Math.random(); c.fillStyle = `rgba(${r < 0.5 ? '255,255,255' : '4,24,20'},${0.1 + Math.random() * 0.2})`; c.fillRect(Math.random() * 1600, 185 + Math.random() * 720, 30 + Math.random() * 170, 5 + Math.random() * 9); }
+  if ((now * 1.4) % 1 > 0.72) return;
+  c.font = '700 150px "DIN Condensed", "Roboto Condensed", "Arial Narrow", sans-serif';
+  c.textAlign = 'center';
+  c.lineJoin = 'round';
+  c.lineWidth = 26;
+  c.strokeStyle = '#1b1410';
+  c.strokeText('WHERE ARE YOU?', 800, 600);
+  c.fillStyle = '#ff8a5a';
+  c.fillText('WHERE ARE YOU?', 800, 600);
+}
+
 function draw(ms) {
   requestAnimationFrame(draw);
   const now = ms / 1000;
@@ -176,11 +195,12 @@ function draw(ms) {
   const goal = steal ? stations[view.snack] : null;
   if (where?.x != null) {
     // Your own box answers at once on your phone. What the server says then corrects it gently.
-    const walking = angle !== null && ['play', 'final'].includes(view.phase);
+    const ice = view.twist?.id === 'ice'; // nobody can predict that
+    const walking = !ice && angle !== null && ['play', 'final'].includes(view.phase);
     dot.v = Math.min(SPEED, Math.max(0, (dot.v ?? 0) + (walking ? 1 : -1) * 1700 * dt));
     if (walking) dot.a = angle;
     const jump = dot.x === null || Math.hypot(where.x - dot.x, where.y - dot.y) > 260;
-    const k = jump ? 1 : 1 - Math.exp(-dt * (dot.v ? 3.5 : 9));
+    const k = jump ? 1 : 1 - Math.exp(-dt * (ice ? 14 : dot.v ? 3.5 : 9));
     const ahead = jump ? 0 : dot.v * 0.06; // the news is always a little old
     const go = (v, to, unit) => (jump ? to : v + unit * dot.v * dt + (to + unit * ahead - v) * k);
     dot.x = Math.min(1540, Math.max(60, go(dot.x, where.x, Math.cos(dot.a ?? 0))));
@@ -207,7 +227,7 @@ function draw(ms) {
     if (icons[i].width) c.drawImage(icons[i], s.x - size / 2, s.y - size / 2, size, size);
     c.globalAlpha = 1;
   });
-  if (dot.x === null) return;
+  if (dot.x === null) { if (view.twist?.id === 'blind') noSignal(now); return; }
   for (const p of dot.trail) { c.fillStyle = `rgba(255,232,150,${0.4 * (1 - (now - p.at) / 1.6)})`; c.beginPath(); c.arc(p.x, p.y, 15, 0, 7); c.fill(); }
   const { x } = dot;
   const y = dot.y - 20 - (angle !== null ? Math.abs(Math.sin(now * 11)) * 11 : 0);
@@ -369,7 +389,8 @@ const ON = {
   gone() { showJoin(); },
   error(m) { wantedName = null; $('problem').textContent = m.text; },
   buzz(m) {
-    navigator.vibrate?.({ snack: 60, caught: [30, 20, 30, 20, 30, 20, 30, 90, 350, 120, 180], bait: [60, 50, 60, 50, 60, 50, 200] }[m.d] ?? 50);
+    navigator.vibrate?.({ snack: 60, caught: [30, 20, 30, 20, 30, 20, 30, 90, 350, 120, 180], bait: [60, 50, 60, 50, 60, 50, 200], moved: [40, 40, 40] }[m.d] ?? 50);
+    if (m.d === 'moved') { dot.x = null; $('pop').innerHTML = '<b>MOVED!</b>'; return; }
     if (m.d !== 'snack') return opened(m.d);
     document.body.classList.add('snack');
     setTimeout(() => document.body.classList.remove('snack'), 500);

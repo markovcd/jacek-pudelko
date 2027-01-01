@@ -1,9 +1,10 @@
 import { DWELL, GRACE, ORDERS, STATIONS, World } from './world.js';
+import { FINAL_TWIST, OPPOSITE, TWISTS, planTwists } from './twists.js';
 import { inspectorLine, say, winnerLine, LINES } from './lines.js';
 
 export const MIN = 5;
 export const MAX = 8;
-export const POINTS = { snack: 100, catch: 200, clean: 200, bait: 150, escape: 100, finalSnack: 200, survive: 300 };
+export const POINTS = { snack: 100, catch: 200, clean: 200, bait: 150, escape: 100, rushSnack: 200, finalSnack: 200, survive: 300 };
 const fine = (v) => Math.round(v * 10) / 10;
 const ROUND = 70;
 const FINAL = 75;
@@ -39,6 +40,8 @@ export class Game {
     this.acked = 0;
     this.screens = 0;
     this.say(say('welcome'));
+    this.twist = null;
+    this.plan = [];
     this.lobby();
   }
 
@@ -129,6 +132,7 @@ export class Game {
     for (const p of this.players) Object.assign(p, fresh());
     this.queue = shuffle(this.players);
     this.round = 0;
+    this.plan = planTwists(this.queue.length);
     if (this.world.order) this.world.relax();
     this.emit('order', null);
     this.enter('rules', { step: 0 });
@@ -168,6 +172,11 @@ export class Game {
     this.emit('line', this.line);
   }
 
+  /** A comment, which must not drown out an order that is still being shouted. */
+  remark(text) {
+    if (!this.line.shout || this.spoken) this.say(text);
+  }
+
   get spoken() {
     const s = this.line.ms / 1000;
     return this.acked >= this.line.id || this.lineAge > (this.screens ? s * 1.7 + 3 : s);
@@ -182,6 +191,8 @@ export class Game {
 
   lobby() {
     this.queue = null;
+    this.twist = null;
+    this.hot = null;
     this.inspector = null;
     this.countdown = null;
     for (const p of this.players) { p.ready = p.robot; p.box = null; p.role = null; }
@@ -202,6 +213,7 @@ export class Game {
     for (const p of this.players) { p.gain = 0; p.role = null; }
     if (!this.queue.length || this.active.length < 3) return this.beginFinal();
     this.round++;
+    this.twist = this.plan[this.round - 1] ?? null;
     this.inspector = this.queue.shift();
     const thieves = this.active.filter((p) => p !== this.inspector);
     this.scans = thieves.length + 2;
@@ -213,6 +225,7 @@ export class Game {
 
   beginFinal() {
     this.inspector = null;
+    this.twist = FINAL_TWIST;
     for (const p of this.active) p.role = 'thief';
     this.say(say('finale'));
     this.enter('card', { final: true });
@@ -220,15 +233,45 @@ export class Game {
 
   hide(final) {
     const thieves = this.active.filter((p) => p.role === 'thief');
-    this.newWorld(22 + thieves.length, final ? { disobey: 0.03 } : undefined);
+    this.newWorld(22 + thieves.length, { slippery: this.twist === 'ice', ...(final && { disobey: 0.03 }) });
+    this.hot = null;
     for (const p of thieves) {
       p.box = this.world.board(p.pilot);
       p.snack = Math.floor(Math.random() * STATIONS.length);
     }
+    if (this.twist === 'rush') this.deliver();
+    this.moveIn = rand(11, 15);
     this.cursor = { x: 800, y: 540 };
     this.robotPlan = null;
     this.say(say('ready'));
     this.enter('hide', { final });
+  }
+
+  /** Late delivery: the only snack is somewhere else now, and everybody is told where. */
+  deliver() {
+    this.hot = pick(STATIONS.map((_, i) => i).filter((i) => i !== this.hot));
+    this.hotFor = 20;
+    this.world.favourite = this.hot;
+    for (const p of this.players) if (p.role === 'thief') { p.snack = this.hot; p.dwell = 0; }
+  }
+
+  /** Moving day: every hidden player continues in another box. */
+  shuffleBoxes() {
+    for (const p of this.players) {
+      if (!p.box) continue;
+      const old = p.box;
+      p.box = this.world.board(p.pilot) ?? old;
+      if (p.box !== old) old.pilot = null;
+      p.dwell = 0;
+      p.buzz = 'moved';
+    }
+    this.emit('shuffle', null);
+  }
+
+  /** What a twist does while a shift is going on. */
+  twistTick(dt) {
+    if (this.twist === 'rush' && (this.hotFor -= dt) <= 0) { this.deliver(); this.changed(); }
+    if (this.twist === 'moving' && !this.world.order && !this.ending && (this.moveIn -= dt) <= 0) { this.moveIn = rand(11, 15); this.shuffleBoxes(); }
   }
 
   play(final) {
@@ -272,13 +315,13 @@ export class Game {
     const p = box.pilot?.player;
     if (!p) {
       this.openBox(box, 'empty');
-      this.say(say('empty'));
+      this.remark(say('empty'));
     } else if (p.role === 'bait') {
       this.openBox(box, 'bait', p);
       this.award(p, POINTS.bait);
       p.baits++;
       p.boardIn = 2;
-      this.say(say('bait'));
+      this.remark(say('bait'));
     } else {
       this.openBox(box, 'caught', p);
       this.award(this.inspector, POINTS.catch);
@@ -286,7 +329,7 @@ export class Game {
       p.role = 'bait';
       p.boardIn = 2.5;
       const left = this.players.some((q) => q.role === 'thief');
-      if (left) this.say(say('caught'));
+      if (left) this.remark(say('caught'));
       else {
         this.award(this.inspector, POINTS.clean);
         this.ending = { in: 1.8, line: say('allCaught') };
@@ -307,15 +350,17 @@ export class Game {
     const final = this.phase.name === 'final';
     for (const p of this.players) {
       if (p.role !== 'thief' || !p.box) continue;
-      const there = !p.box.moving && this.world.station(p.box) === p.snack;
+      const there = this.world.still(p.box) && this.world.station(p.box) === p.snack;
       p.dwell = there ? p.dwell + dt : 0;
       if (p.dwell < DWELL) continue;
-      this.award(p, final ? POINTS.finalSnack : POINTS.snack);
+      const rush = this.twist === 'rush';
+      this.award(p, final ? POINTS.finalSnack : rush ? POINTS.rushSnack : POINTS.snack);
       p.snacks++;
       this.snacks++;
       p.dwell = 0;
       const taken = p.snack;
-      p.snack = pick(STATIONS.map((_, i) => i).filter((i) => i !== taken));
+      if (rush) this.deliver(); // first come, first served
+      else p.snack = pick(STATIONS.map((_, i) => i).filter((i) => i !== taken));
       p.buzz = 'snack';
       // Everyone sees which shelf was robbed, but not by whom.
       this.emit('snack', taken);
@@ -328,6 +373,7 @@ export class Game {
     if (order) {
       if (this.phase.name === 'final') this.punish();
       if (order.left <= 0) {
+        if (order.trap) this.emit('trap', null);
         this.world.relax();
         this.orderIn = rand(...every);
         this.emit('order', null);
@@ -339,13 +385,17 @@ export class Game {
     // One thing at a time: an order waits until Jacek has finished what he was saying.
     // And no new order in the last moments, because there would be no time to follow it.
     if (this.orderIn > 0 || this.silence < BREATH || (this.playing && this.clock < 11)) return;
-    const options = Object.keys(ORDERS).filter((o) => o !== this.lastOrder);
-    const type = first && this.orderCount === 0 ? 'freeze' : pick(options);
+    const twist = this.playing ? this.twist : null;
+    const options = Object.keys(ORDERS).filter((o) => o !== this.lastOrder && (twist !== 'opposite' || OPPOSITE[o]));
+    // The first order of a night is never a trap, and the second one always is. Mostly it is the kind that shows.
+    const trap = twist === 'says' && (this.orderCount === 1 || (this.orderCount > 1 && Math.random() < 0.5));
+    const type = first && this.orderCount === 0 ? 'freeze' : trap && Math.random() < 0.5 ? 'hop' : pick(options);
     this.lastOrder = type;
     this.orderCount++;
-    this.world.shout(type);
-    this.say(say(type), true);
-    this.emit('order', { type, text: this.line.text, zone: ORDERS[type].zone ?? null, time: ORDERS[type].time, grace: GRACE });
+    this.world.shout(twist === 'opposite' ? OPPOSITE[type] : type, { trap });
+    this.say(say(twist === 'says' && !trap ? `says_${type}` : type), true);
+    // On opposite night the floor is not marked, because that would give the answer away.
+    this.emit('order', { type, text: this.line.text, zone: twist === 'opposite' ? null : ORDERS[type].zone ?? null, time: this.world.order.left, grace: GRACE });
     this.changed();
   }
 
@@ -358,7 +408,7 @@ export class Game {
       this.openBox(box, p ? 'caught' : 'empty', p);
       if (p) { p.role = 'out'; someone = true; }
     }
-    if (someone) { this.say(say('jacekCaught')); this.changed(); }
+    if (someone) { this.remark(say('jacekCaught')); this.changed(); }
   }
 
   board(dt) {
@@ -419,13 +469,20 @@ export class Game {
       this.world.step(dt);
       after(4.5, () => (phase.step < LINES.rules.length - 1 ? this.enter('rules', { step: phase.step + 1 }) : this.nextRound()));
     } else if (phase.name === 'card') {
-      after(5, () => this.hide(phase.final));
+      after(5, () => {
+        if (!this.twist) return this.hide(false);
+        this.say(say(phase.final ? 'twist_final' : `twist_${this.twist}`));
+        this.enter('twist', { final: phase.final });
+      });
+    } else if (phase.name === 'twist') {
+      after(5.5, () => this.hide(phase.final));
     } else if (phase.name === 'hide') {
       // The lights are off: the boxes are already shuffled, and everyone can find themselves on the phone.
       after(6, () => this.play(phase.final));
     } else if (phase.name === 'play') {
       this.world.step(dt);
       this.jam = Math.max(0, this.jam - dt);
+      this.twistTick(dt);
       this.grab(dt);
       this.board(dt);
       this.orders(dt, { every: [10, 14], first: this.round === 1 });
@@ -489,6 +546,7 @@ export class Game {
     return {
       phase: name, step: step ?? null, final: Boolean(final) || name === 'final', round: this.round ?? 0, awards: list ?? null,
       rounds: this.queue ? this.round + this.queue.filter((p) => p.online).length : 0,
+      twist: this.tonight(), hot: this.playing ? this.hot ?? null : null,
       countdown: this.countdown === null ? null : Math.ceil(this.countdown), min: MIN, max: MAX,
       inspector: this.inspector?.id ?? null, scans: this.scans ?? 0, snacks: this.snacks ?? 0,
       ranking: ['board', 'podium', 'awards'].includes(name) ? this.ranking() : null,
@@ -499,11 +557,17 @@ export class Game {
     };
   }
 
-  /** Positions, thirty times a second: [id, x, y, moving, hop]. */
+  /** The twist of this shift, in words, from the moment it is announced. */
+  tonight() {
+    if (!this.twist || !['twist', 'hide', 'play', 'final', 'reveal'].includes(this.phase.name)) return null;
+    return { id: this.twist, ...TWISTS[this.twist] };
+  }
+
+  /** Positions, sixty times a second: [id, x, y, moving, hop]. */
   frame() {
     const aiming = this.phase.name === 'play';
     return {
-      b: this.phase.name === 'hide' || this.phase.name === 'card' ? []
+      b: ['hide', 'card', 'twist'].includes(this.phase.name) ? []
         : this.world.closed.map((b) => [b.id, fine(b.x), fine(b.y), b.moving ? 1 : 0, Math.round((b.hop / 0.55) * 100)]),
       c: aiming ? [fine(this.cursor.x), fine(this.cursor.y), this.world.nearest(this.cursor, AIM)?.id ?? -1, this.jam > 0 ? 1 : 0] : null,
       t: this.playing ? Math.max(0, Math.ceil(this.clock)) : null,
@@ -517,7 +581,9 @@ export class Game {
       me: { id: p.id, name: p.name, animal: p.animal, score: p.score, ready: p.ready },
       phase: this.phase.name, final: this.screenView().final, role: p.role, boxed: Boolean(p.box),
       inspector: this.inspector?.name ?? null, scans: this.scans ?? 0, snack: p.snack, gain: p.gain,
-      order: this.playing && o ? { type: o.type, text: this.orderText(o.type) } : null,
+      twist: this.tonight(),
+      // Only the first shift explains orders on the phone. After that, people have to listen to Jacek.
+      order: !this.playing || !o ? null : this.round === 1 && !this.twist ? { type: o.type, text: this.orderText(o.type) } : { type: null, text: 'ORDER!' },
       online: this.active.length, ready: this.active.filter((q) => q.ready).length, min: MIN, countdown: this.countdown !== null,
       place: row?.place ?? null, of: this.players.length,
     };
@@ -529,8 +595,9 @@ export class Game {
 
   /** The private part of a phone's picture: where its own box is. */
   whereabouts(p) {
+    const box = this.twist === 'blind' ? null : p.box;
     return {
-      x: p.box ? fine(p.box.x) : null, y: p.box ? fine(p.box.y) : null,
+      x: box ? fine(box.x) : null, y: box ? fine(box.y) : null,
       d: p.dwell > 0 ? Math.min(1, p.dwell / DWELL) : 0, t: this.playing ? Math.max(0, Math.ceil(this.clock)) : null,
       j: p === this.inspector && this.jam > 0 ? 1 : 0,
     };

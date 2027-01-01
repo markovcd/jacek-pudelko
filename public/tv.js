@@ -1,4 +1,4 @@
-import { ANIMALS, animal, closedBox, cutter, jacek, megaphone, peeking, snack } from './art.js';
+import { ANIMALS, animal, closedBox, cutter, jacek, megaphone, peeking, snack, twistArt } from './art.js';
 import { Sound, recorded, rehearse } from './audio.js';
 import { LENGTH, SPEECH } from './filmscore.js';
 import { createIntro } from './intro.js';
@@ -20,6 +20,7 @@ let address = 0;
 let secondsLeft = null;
 let longest = 0;
 let visit = null;
+let trapped = false;
 const scene = createScene($('floor'), $('fx'));
 const send = (m) => link?.send(m);
 const player = (id) => state.players.find((p) => p.id === id);
@@ -71,7 +72,8 @@ const PANELS = {
       ? `<div class="center"><div class="label taped card">${jacek()}<h2>The last shift</h2><p>Snacks are worth double. Break an order, and you are out.</p></div></div>`
       : `<div class="center"><div class="label taped card">${animal(p.animal)}<p>Shift ${state.round} of ${state.rounds}. Tonight’s inspector:</p><h2>${esc(p.name)}</h2>${cutter()}</div></div>`;
   },
-  hide: () => '<div class="center dark"><h2>Find your box</h2><p>The map on your phone shows where you are.</p></div>',
+  twist: () => `<div class="center"><div class="label taped notice">${twistArt(state.twist.id)}<div><p>${state.final ? 'The last shift' : 'Tonight'}</p><h2>${state.twist.title}</h2><p>${state.twist.text}</p></div></div></div>`,
+  hide: () => `<div class="center dark"><h2>Find your box</h2><p>${state.twist?.id === 'blind' ? 'Your phone cannot help you.' : 'The map on your phone shows where you are.'}</p></div>`,
   board() {
     // Everybody starts where they stood before this shift and then climbs or sinks.
     const before = [...state.ranking].sort((a, b) => (b.score - b.gain) - (a.score - a.gain)).map((r) => r.id);
@@ -133,6 +135,9 @@ function render() {
     shown = html;
     shownPhase = state.phase;
   }
+  const on = state.twist && ['play', 'final'].includes(state.phase);
+  $('tonight').hidden = !on;
+  if (on) $('tonight').innerHTML = `${twistArt(state.twist.id)}<b>${state.twist.title}</b> ${state.twist.text}`;
   $('skip').hidden = state.phase !== 'rules';
   $('stop').hidden = state.phase === 'lobby';
   $('again').hidden = state.phase !== 'lobby';
@@ -150,7 +155,7 @@ function music() {
   if (!sound || !state || film) return;
   const { phase } = state;
   if (phase === 'final') return sound.play('final', { rate: secondsLeft !== null && secondsLeft <= 15 ? 1.06 : 1, tension: secondsLeft === null ? 0 : secondsLeft <= 15 ? 3 : secondsLeft <= 35 ? 2 : 1 });
-  if (['hide', 'play', 'reveal', 'card'].includes(phase)) {
+  if (['hide', 'play', 'reveal', 'card', 'twist'].includes(phase)) {
     const t = phase === 'play' ? secondsLeft ?? 99 : 99;
     return sound.play('sneak', { rate: t <= 15 ? 1.12 : 1, tension: t <= 15 ? 3 : t <= 30 ? 2 : t <= 46 ? 1 : 0 });
   }
@@ -178,7 +183,7 @@ async function narrate(next) {
 // ---------- messages from the warehouse ----------
 
 /** Scenes that begin behind closed flaps. In the others the lights change instead. */
-const FLAPS = ['rules', 'card', 'board', 'awards', 'podium', 'lobby'];
+const FLAPS = ['rules', 'card', 'twist', 'board', 'awards', 'podium', 'lobby'];
 function change(next) {
   if (coming) { coming = next; return; }
   if (!state || state.phase === next.phase || !FLAPS.includes(next.phase)) { show(next); return; }
@@ -236,9 +241,17 @@ const ON = {
     document.body.classList.toggle('shouting', Boolean(order));
     const caption = $('caption');
     caption.classList.toggle('order', Boolean(order));
-    if (order) { caption.innerHTML = words(order.text); caption.classList.remove('quiet'); sound?.fx('whistle'); } else if (was) { caption.textContent = 'Thank you. Carry on.'; setTimeout(() => { if (!order && caption.textContent === 'Thank you. Carry on.') caption.classList.add('quiet'); }, 2500); sound?.fx('relax'); }
+    if (order) { caption.innerHTML = words(order.text); caption.classList.remove('quiet'); sound?.fx('whistle'); } else if (was) {
+      const text = trapped ? 'I did not say “Jacek says”.' : 'Thank you. Carry on.';
+      trapped = false;
+      caption.textContent = text;
+      setTimeout(() => { if (!order && caption.textContent === text) caption.classList.add('quiet'); }, 2500);
+      sound?.fx('relax');
+    }
     sound?.freeze(order?.type === 'freeze');
   },
+  trap() { trapped = true; },
+  shuffle() { scene.shuffle(); sound?.fx('shuffle'); },
   world() { scene.world(); },
   phase(m) {
     if (m.d === 'hide') sound?.fx('off');

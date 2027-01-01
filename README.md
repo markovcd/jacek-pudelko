@@ -20,15 +20,30 @@ Night in a warehouse. Thirty boxes shuffle about. Most of them are boxes. Some o
 - **The inspector** (everybody is, once) aims with a thumb and cuts open boxes that behave like animals. Every wrong box costs a blade.
 - **Jacek shouts orders:** freeze, hop, left, right, middle. Real boxes obey. If you do not, everybody will see it.
 - **Caught?** You are bait now. You get a new box, and points if the inspector falls for you.
-- **The last shift** has no inspector. Jacek watches by himself, and whoever disobeys is out.
+- **Every night is different.** From the second shift on, something is wrong: see below.
+- **The last shift** has no inspector. Jacek watches by himself, and whoever disobeys is out. But only orders that begin with “Jacek says” count.
 
 | | Points |
 | --- | ---: |
-| Steal a snack (in the last shift) | 100 (200) |
+| Steal a snack (late delivery, last shift) | 100 (200) |
 | Still hidden at the end of a shift (of the last one) | 100 (300) |
 | Inspector: catch a thief | 200 |
 | Inspector: catch them all | +200 |
 | Bait: get opened | 150 |
+
+### What may go wrong tonight
+
+| | |
+| --- | --- |
+| **Fresh wax** | The floor is slippery, and every box slides |
+| **Power cut** | Only the inspector's torch gives light |
+| **Late delivery** | One snack at a time, worth double, and everybody wants it |
+| **Moving day** | Now and then, you wake up in a different box |
+| **Jacek says** | Only obey orders that begin with “Jacek says” |
+| **Opposite night** | Left means right, freeze means hop |
+| **No signal** | The phone does not show which box is you |
+
+Each comes at most once per game, and the easier ones come first.
 
 Fewer than five people? *Add a robot* fills the empty boxes. Zasady po polsku: [docs/zasady.md](docs/zasady.md).
 

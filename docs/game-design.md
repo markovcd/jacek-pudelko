@@ -5,8 +5,8 @@ The idea is one sentence: *you are hidden in plain sight, and every mistake you 
 ## A game
 
 ```
-lobby → rules → ( card → hide → play → reveal → board ) × each player as inspector
-              → card → hide → final → reveal → board → awards → podium → lobby
+lobby → rules → ( card → [twist] → hide → play → reveal → board ) × each player as inspector
+              → card → twist → hide → final → reveal → board → awards → podium → lobby
 ```
 
 Each phase lasts at least a minimum time, and until Jacek has finished speaking plus 0.9 seconds of silence. If nobody is listening, an estimate of how long the line takes is used.
@@ -14,7 +14,7 @@ Each phase lasts at least a minimum time, and until Jacek has finished speaking 
 | Phase | Seconds |
 | --- | ---: |
 | rules (each of four) | 4.5 or more |
-| card, hide | 5, 6 or more |
+| card, twist, hide | 5, 5.5, 6 or more |
 | play | 70 |
 | final | 75 |
 | reveal, board | 7, 8.5 or more |
@@ -40,9 +40,27 @@ Ordinary boxes wander: mostly to a snack, sometimes anywhere, and then wait for 
 - Between two orders there are at least 10 seconds in a shift, and 6 in the last one. An order never interrupts Jacek, and none comes when there is no time left to follow it.
 - The times are long enough for a box to cross the whole floor. A test makes sure of that.
 
+## Twists
+
+The first shift is plain and teaches the game: phones even repeat each order. After that, phones only say that there *is* an order, and every shift has one twist. `planTwists()` in `src/twists.js` picks them: never the same one twice, half of them easy and then the hard ones.
+
+| Twist | Level | Rule |
+| --- | :-: | --- |
+| Fresh wax | 1 | All boxes need 0.9 seconds to reach full speed or to stop. Sliding past a snack does not count as standing |
+| Power cut | 1 | The screen only shows what the torch lights, and eyes. Harder for the inspector, and for anyone who looks for a crowd to hide in |
+| Late delivery | 1 | One snack for everybody, 200 points. It moves when somebody takes it, or after 20 seconds. 45% of ordinary boxes go there too, as cover |
+| Moving day | 2 | Every 11 to 15 seconds, but never during an order, all hidden players continue in other boxes. All boxes shake, so nobody can see between which ones |
+| Jacek says | 2 | Orders without “Jacek says” are traps. The first order never is one, the second always is, later ones half of the time. Ordinary boxes ignore traps, except for the usual 6% |
+| Opposite night | 2 | Left and right are swapped, and so are freeze and hop. The floor is not marked, because that would be the answer |
+| No signal | 2 | The phone does not know where its box is, only the progress of a theft. Finding yourself means moving in ways that others can see |
+
+The last shift is always played as *Jacek says*, and that twist is in every game, so that everybody has met it before. There, a trap only removes boxes that hopped. Standing still or walking left might be a coincidence.
+
+While Jacek shouts an order he is not interrupted, because on some nights every word counts.
+
 ## Roles
 
-**Thief.** 100 points for each snack. The next one is always a different one, which forces movement. The screen shows which snack was taken, which is the inspector's best clue.
+**Thief.** 100 points for each snack. The next one is always somewhere else, which forces movement. The screen shows which snack was taken, which is the inspector's best clue.
 
 **Inspector.** Everybody once, in random order. Two more cuts than there are thieves, and 1.6 seconds to change the blade, so guessing is expensive. 200 for each catch, and 200 more for all of them.
 

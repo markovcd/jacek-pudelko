@@ -33,6 +33,20 @@ export const LINES = {
   left: ['Everybody to the left!', 'Left side! All of you!'],
   right: ['Everybody to the right!', 'Right side! Go!'],
   middle: ['Everybody to the middle!', 'Into the middle! Now!'],
+  // What is wrong tonight. See src/twists.js.
+  twist_ice: ['Somebody waxed my floor. It was me. Enjoy.'],
+  twist_dark: ['The power is out. I can see nothing. I like it.'],
+  twist_rush: ['The delivery is late. There is only one snack at a time. It is worth double. Please do not fight.'],
+  twist_moving: ['It is moving day. From time to time, you will wake up in a different box. So do I.'],
+  twist_says: ['Listen carefully. Only obey when I say: Jacek says. Otherwise, do nothing.'],
+  twist_opposite: ['Tonight, I mean the opposite. Left is right. Freeze means hop, and hop means freeze. I am very tired.'],
+  twist_blind: ['The phones have no signal. Nobody will tell you which box you are. Good luck finding yourself.'],
+  twist_final: ['And remember. Only obey when Jacek says.'],
+  says_freeze: ['Jacek says: freeze!', 'Jacek says: nobody moves!'],
+  says_hop: ['Jacek says: hop!', 'Jacek says: jump!'],
+  says_left: ['Jacek says: everybody to the left!'],
+  says_right: ['Jacek says: everybody to the right!'],
+  says_middle: ['Jacek says: into the middle!'],
   // For when names cannot be recorded. The screen shows who is meant.
   inspector: ['We have an inspector. Everybody else, be cardboard.', 'That one has the box cutter. I am also nervous.', 'Here is the inspector. Look innocent, everyone.'],
   winner: ['The king of the cardboard! Take a bow. Then put back my cheese.', 'We have a winner! Employee of the month. Also, you are fired.'],
@@ -58,7 +72,7 @@ export const fixedLines = () => Object.values(LINES).flat();
 /** Everything Jacek may say about one player, so that it can be recorded as soon as they join. */
 export const personalLines = (name) => [...inspectorLines(name), ...winnerLines(name)];
 
-const SHOUTS = new Set(['freeze', 'hop', 'left', 'right', 'middle', 'jacekCaught'].flatMap((k) => LINES[k]));
+const SHOUTS = new Set(['freeze', 'hop', 'left', 'right', 'middle', 'jacekCaught', 'says_freeze', 'says_hop', 'says_left', 'says_right', 'says_middle'].flatMap((k) => LINES[k]));
 const FILM = new Set(LINES.intro);
 /** Orders are quick, the film is slow. */
 export const speedOf = (text) => (SHOUTS.has(text) ? 1.12 : FILM.has(text) ? 0.88 : 1);

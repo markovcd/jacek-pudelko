@@ -1,6 +1,6 @@
 {
   "name": "jacek-pudelko",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "Jacek Pudełko: a party game for 5 to 8 players hiding in identical cardboard boxes.",
   "type": "module",
   "private": true,
