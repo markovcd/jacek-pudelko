@@ -135,6 +135,16 @@ button:focus-visible, input:focus-visible { outline: 3px solid #fff; outline-off
 #doors.open i:first-child { animation: shut1 .7s -.34s; } #doors.open i:last-child { animation: shut2 .7s -.34s; }
 #doors.go i:first-child { animation: shut1 .8s; } #doors.go i:last-child { animation: shut2 .8s; }
 
+/* Jacek comes to see who it was */
+#gotcha { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--u) * 26); pointer-events: none; overflow: hidden; }
+#gotcha > div { position: absolute; bottom: 0; display: flex; align-items: end; animation: visit 2.3s both cubic-bezier(.3, 1.3, .5, 1); } #gotcha .from-right { right: calc(var(--u) * 1); flex-direction: row-reverse; --way: 1; } #gotcha .from-left { left: calc(var(--u) * 1); --way: -1; }
+#gotcha .jacek { width: calc(var(--u) * 19); margin-bottom: calc(var(--u) * -2.5); animation: nod .16s infinite alternate ease-in-out; } #gotcha .mouth { animation: chat .13s infinite alternate; }
+#gotcha .bl { transform: translate(5px, 9px) rotate(15deg); } #gotcha .br { transform: translate(-5px, 9px) rotate(-15deg); }
+#gotcha .poster { position: relative; margin: 0 calc(var(--u) * 1) calc(var(--u) * 2); padding: calc(var(--u) * .9) calc(var(--u) * 1.4) calc(var(--u) * .6); text-align: center; background: linear-gradient(#fffdf6, #f4ecd6); border: calc(var(--u) * .3) solid var(--ink); border-radius: calc(var(--u) * .5); rotate: calc(var(--way) * -5deg); }
+#gotcha .poster .animal { width: calc(var(--u) * 9.5); margin: 0 auto; } #gotcha .poster p { font: 700 calc(var(--u) * 2.5)/1 var(--head); max-width: calc(var(--u) * 15); padding-top: .3em; }
+#gotcha .poster b { position: absolute; left: -12%; right: -12%; top: 34%; font: 700 calc(var(--u) * 4.4)/1 var(--head); color: #e3261a; border: calc(var(--u) * .45) solid #e3261a; border-radius: calc(var(--u) * .6); padding: .22em 0 .04em; background: rgba(255, 246, 226, .82); rotate: -14deg; animation: stamp .26s .5s var(--back) backwards; }
+#gotcha .fooled .poster b { color: #c2187a; border-color: #c2187a; } #gotcha .fooled .jacek { animation: none; rotate: 7deg; } #gotcha .fooled .bl { transform: translateY(-9px) rotate(-14deg); } #gotcha .fooled .br { transform: translateY(-9px) rotate(14deg); }
+
 #skip { position: absolute; right: calc(var(--u) * 2); bottom: calc(var(--u) * 2); border: 0; border-radius: calc(var(--u) * .5); background: var(--ink); color: #fff; padding: calc(var(--u) * 1) calc(var(--u) * 1.6); }
 #tools { position: fixed; bottom: 0; left: 0; display: flex; gap: 14px; align-items: center; padding: 9px 14px; background: var(--ink); color: #fff; font: 600 13px var(--text); opacity: 0; transition: opacity .2s; border-radius: 0 8px 0 0; z-index: 5; }
 .awake #tools, #tools:focus-within { opacity: 1; }
@@ -152,6 +162,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid #fff; outline-off
 .join p b { font: 700 calc(var(--u) * 3)/1 var(--head); letter-spacing: .08em; }
 
 @keyframes breathe { 50% { transform: scale(1.02, .975); } }
+@keyframes visit { 0% { transform: translate(calc(var(--way) * 110%), 30%) rotate(calc(var(--way) * 20deg)); } 17%, 82% { transform: none; } 100% { transform: translate(calc(var(--way) * 20%), 115%); animation-timing-function: ease-in; } }
 @keyframes nod { from { transform: rotate(-1.6deg); } to { transform: rotate(1.6deg) translateY(-2%); } }
 @keyframes blink { 0%, 94%, 100% { transform: none; } 97% { transform: scaleY(.08); } }
 @keyframes chat { from { transform: scaleY(.3); } to { transform: scaleY(1.3); } }

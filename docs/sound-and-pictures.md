@@ -38,4 +38,6 @@ If a recording cannot be loaded, the browser's own voice reads the line. Subtitl
 
 `public/intro.js` is the film: a small 3D stage of flat surfaces, painted from far to near, with the characters standing on it. `paint(t)` draws any moment directly, so a single frame can be looked at without playing the rest.
 
+When a box is opened, its owner sees it from inside on the phone: the blade comes through the cardboard, or the crane takes them away in the last shift. That is done with CSS alone, in `#grab` in `public/phone.css`. On the big screen Jacek comes to look, on the side where nothing is happening.
+
 If a computer is too slow, `pace` in `scene.js` lowers the resolution step by step. Shaking and flying confetti stop when the system asks for reduced motion.

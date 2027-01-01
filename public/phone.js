@@ -1,5 +1,5 @@
 import { cleanCode, openLink, serverless } from './link.js';
-import { SNACKS, animal, asImage, cutter, jacek, peeking, snack } from './art.js';
+import { SNACKS, animal, asImage, claw, cutter, jacek, peeking, snack } from './art.js';
 
 const $ = (id) => document.getElementById(id);
 // "/play?seat=2" lets one browser hold several players, which helps when testing.
@@ -21,6 +21,8 @@ let where = null;
 let stations = [];
 let portrait = null;
 const send = (m) => link?.send(m);
+/** Colours have names within a page, and those of a hidden picture do not work. So each picture gets its own. */
+const painted = (svg, name) => svg.replace(/(id="|url\(#)jk/g, `$1${name}-jk`);
 
 // ---------- what to show ----------
 
@@ -367,12 +369,36 @@ const ON = {
   gone() { showJoin(); },
   error(m) { wantedName = null; $('problem').textContent = m.text; },
   buzz(m) {
-    navigator.vibrate?.({ snack: 60, caught: [200, 80, 200], bait: [60, 50, 60, 50, 60] }[m.d] ?? 50);
-    const mood = m.d === 'snack' ? 'snack' : 'caught';
-    document.body.classList.add(mood);
-    setTimeout(() => document.body.classList.remove(mood), 500);
+    navigator.vibrate?.({ snack: 60, caught: [30, 20, 30, 20, 30, 20, 30, 90, 350, 120, 180], bait: [60, 50, 60, 50, 60, 50, 200] }[m.d] ?? 50);
+    if (m.d !== 'snack') return opened(m.d);
+    document.body.classList.add('snack');
+    setTimeout(() => document.body.classList.remove('snack'), 500);
   },
 };
+
+// ---------- somebody opens your box ----------
+
+/**
+ * Seen from inside the box. In a shift, the blade comes through the cardboard and Jacek looks in.
+ * In the last shift his crane pulls you out. And as bait, the joke is on them.
+ */
+let over = null;
+function opened(kind) {
+  const boss = painted(jacek(), 'grab');
+  const final = view?.phase === 'final';
+  const me = view?.me.animal ?? 0;
+  const box = $('grab');
+  clearTimeout(over);
+  const board = '<i class="board a"></i><i class="board b"></i><i class="slit"></i>';
+  box.className = kind === 'bait' ? 'fooled' : final ? 'crane' : 'cut';
+  box.innerHTML = {
+    cut: `<i class="beam"></i><div class="boss">${boss}</div><div class="me">${animal(me)}<i class="sweat"></i><i class="sweat"></i></div>${board}<div class="knife">${cutter()}</div><strong>CAUGHT!</strong>`,
+    crane: `<i class="beam"></i><div class="boss">${boss}</div><div class="crate">${peeking(me)}</div><div class="hook open">${claw()}</div><div class="hook shut">${claw(true)}</div><strong>RECYCLED!</strong>`,
+    fooled: `<i class="beam"></i><div class="me">${animal(me)}<i class="tongue"></i></div>${board}<div class="knife">${cutter()}</div>${Array.from({ length: 22 }, (_, i) => `<i class="bit" style="--i:${i};--x:${((i * 37) % 100) - 50};--c:${['#ffd23a', '#ff6a3d', '#6cc43c', '#5fd0ff', '#fff'][i % 5]}"></i>`).join('')}<strong>FOOLED YOU!</strong>`,
+  }[box.className];
+  box.hidden = false;
+  over = setTimeout(() => { box.hidden = true; box.innerHTML = ''; }, 2900);
+}
 
 let retry = null;
 function connect() {
@@ -424,7 +450,7 @@ $('join').addEventListener('submit', (e) => {
   if (!link?.isOpen) $('problem').textContent = 'Connecting…';
 });
 
-$('art').innerHTML = jacek();
+$('art').innerHTML = painted(jacek(), 'join');
 $('blade').innerHTML = cutter();
 document.querySelector('h1 span').innerHTML = [...'Pudełko'].map((l, i) => `<i style="--i:${i}">${l}</i>`).join('');
 if (!token) showJoin();

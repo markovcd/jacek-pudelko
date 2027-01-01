@@ -1,6 +1,6 @@
 // The warehouse on the big screen: floor, lamps, boxes, and everything that flies about.
 // Boxes are all drawn by the same code from the same data, so nothing here can give a player away.
-import { ANIMALS, INK, KRAFT, SNACKS, animal, asImage, snack } from './art.js';
+import { ANIMALS, INK, KRAFT, SNACKS, animal, asImage, claw, snack } from './art.js';
 
 const W = 1600;
 const H = 900;
@@ -273,6 +273,7 @@ export function createScene(canvas, over) {
   const o = over.getContext('2d');
   const head = getComputedStyle(document.documentElement).getPropertyValue('--head');
   const portraits = ANIMALS.map((_, i) => asImage(animal(i)));
+  const claws = [false, true].map((shut) => asImage(claw(shut).replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"')));
   const snacks = SNACKS.map((_, i) => asImage(snack(i)));
   const torch = glow(1024, [[0, 'rgba(3,15,13,0)'], [0.1, 'rgba(3,15,13,0)'], [0.24, 'rgba(3,15,13,.5)'], [0.4, 'rgba(3,15,13,.64)'], [1, 'rgba(3,15,13,.66)']]);
   const warm = glow(256, [[0, 'rgba(255,226,150,.55)'], [0.4, 'rgba(255,214,120,.2)'], [1, 'rgba(255,200,90,0)']]);
@@ -344,13 +345,21 @@ export function createScene(canvas, over) {
     c.fill();
   }
 
-  /** An animal standing in a box. `rise` is 0 to 1 and may overshoot. */
-  function popUp(p, rise, wave) {
+  /** The claw of Jacek's crane, which hangs from the roof. */
+  function hook(y, shut) {
+    const img = claws[shut ? 1 : 0];
+    if (!img.width) return;
+    for (const [w, color] of [[8, INK], [3.5, '#8d9ca1']]) { c.strokeStyle = color; c.lineWidth = w; c.beginPath(); c.moveTo(0, y - 900); c.lineTo(0, y - 36); c.stroke(); }
+    c.drawImage(img, -62, y - 62, 124, 124);
+  }
+
+  /** An animal standing in a box. `rise` is 0 to 1 and may overshoot. `lift` is how far it has been pulled out. */
+  function popUp(p, rise, wave, lift = 0) {
     const img = portraits[p.animal];
     if (!img.width) return;
     c.save();
     c.beginPath();
-    c.rect(-150, -330, 300, 330 - 47);
+    c.rect(-150, -330, 300, 330 - 47 + lift);
     c.clip();
     c.translate(0, -44 - 76 * rise + 84);
     c.rotate(Math.sin(wave * 9) * 0.09);
@@ -427,7 +436,9 @@ export function createScene(canvas, over) {
     c.translate(r.x, r.y - jump);
     c.scale(1 + gone * 0.25, 1 - gone * 0.8);
     c.globalAlpha = 1 - gone * 0.6;
-    box(c, { face: r.face, open: clamp(spring(t, 15, 7), 0, 1.25), inside: p ? () => popUp(p, spring(t, 12, 5) * (1 - gone), t) : null });
+    const lift = r.crane ? Math.max(0, t - 1.15) ** 2 * 620 : 0; // the crane takes the animal away
+    box(c, { face: r.face, open: clamp(spring(t, 15, 7), 0, 1.25), inside: p ? () => { c.save(); c.translate(lift ? Math.sin(now * 45) * 2 : 0, -lift); popUp(p, spring(t, 12, 5) * (1 - gone), t, lift); c.restore(); } : null });
+    if (r.crane && t > 0.45) hook(-118 - lift - (1 - clamp((t - 0.45) / 0.5, 0, 1)) ** 2 * 700, t > 1.02);
     c.restore();
     c.globalAlpha = 1;
     if (gone < 0.5) {
@@ -783,7 +794,7 @@ export function createScene(canvas, over) {
           const v = rand(40, 230);
           bit({ x: d.x, y: d.y, z: 52, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.45, vz: rand(170, 480), r: d.kind === 'empty' ? rand(5, 8) : rand(4, 7), life: d.kind === 'empty' ? rand(4, 7) : rand(1.2, 2.4), kind: d.kind === 'empty' ? 'peanut' : 'scrap', color: d.kind === 'empty' ? ['#fffbe6', '#f3f7d9', '#ffe9ef'][i % 3] : ['#ffd23a', '#ff6a3d', '#eabf85', '#fff'][i % 4] });
         }
-        if (d.kind !== 'empty') floats.push({ text: d.kind === 'bait' ? 'Fooled!' : '+200', x: d.x, y: d.y - 120, at: now, color: d.kind === 'bait' ? '#ff9dbb' : '#b9ef72' });
+        if (d.kind !== 'empty' && !d.crane) floats.push({ text: d.kind === 'bait' ? 'Fooled!' : '+200', x: d.x, y: d.y - 120, at: now, color: d.kind === 'bait' ? '#ff9dbb' : '#b9ef72' });
       }, 160);
     },
     snack(i) {

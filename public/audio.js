@@ -293,6 +293,7 @@ export class Sound {
       cut: () => { drum('rip', 0, 1, 1.1); drum('thud', 0.2, 0.9); },
       caught: () => { drum('crash', 0, 0.8); tune('brass', [64, 68, 71, 76], 0.085, 0.13, 0.9); chord('brass', [64, 68, 71, 76], 0.36, 0.5, 0.6); },
       empty: () => { drum('spill', 0, 1.2); tune('trumpet', [58, 57, 56], 0.24, 0.2, 1); this.sound('trumpet', 55, 0.8, t + 0.72, 1.1); },
+      crane: () => { drum('clunk', 0, 0.7, 1.3); drum('clang', 0.28, 0.7); this.slide(140, 520, 0.9, 0.09, t + 0.4, 'sawtooth'); drum('whoosh', 0.9, 1); },
       bait: () => { tune('marimba', [76, 72, 76, 72, 79, 84], 0.075, 0.1, 1.1); drum('crash', 0.45, 0.5); },
       whistle: () => { for (const d of [0, 0.17]) for (const f of [2300, 2390]) this.slide(f, f * 1.02, d ? 0.34 : 0.13, 0.05, t + d, 'square'); drum('thud', 0, 0.8); },
       relax: () => tune('vibes', [76, 71], 0.1, 0.3, 0.6),

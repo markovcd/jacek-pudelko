@@ -7,7 +7,7 @@ body { background: radial-gradient(circle at 50% 24%, var(--a), var(--b) 78%); c
 body[data-role=inspector] { --a: #c24a34; --b: #571512; }
 body[data-role=bait] { --a: #d8548f; --b: #641f45; }
 body[data-order] { --a: #ff5a3c; --b: #a11408; }
-body.snack { animation: yes .45s; } body.caught { animation: no .5s; }
+body.snack { animation: yes .45s; }
 #join, #app { height: 100vh; height: 100dvh; max-width: 560px; margin: auto; padding: max(12px, env(safe-area-inset-top)) 14px max(20px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; }
 #join { justify-content: center; }
 #art svg { display: block; width: 46vw; max-width: 200px; margin: auto; animation: breathe 2.8s infinite ease-in-out; transform-origin: 50% 100%; }
@@ -63,6 +63,33 @@ body[data-order=hop] #hop { animation: call .4s infinite alternate; }
 #cut { font-size: 46px; display: flex; align-items: center; justify-content: center; gap: 14px; } #cut b { padding-top: 8px; } .cutter { display: block; width: 74px; }
 #cut:active .cutter { transform: rotate(-24deg) scale(1.15); } #cut:disabled { filter: grayscale(.8) brightness(.8); }
 #pop { position: fixed; left: 0; right: 0; top: 38%; text-align: center; pointer-events: none; font: 700 104px/1 var(--head); color: var(--yellow); text-shadow: 0 6px 0 var(--ink), 0 0 24px rgba(0, 0, 0, .4); z-index: 2; } #pop b { display: inline-block; animation: fly 1.2s both; }
+/* somebody opens your box: everything is seen from inside */
+#grab { position: fixed; inset: 0; z-index: 4; overflow: hidden; background: #2a1608; animation: leave .35s 2.55s both; touch-action: none; --s: min(100vw, 62vh); }
+#grab > * { position: absolute; } #grab svg { display: block; width: 100%; height: auto; }
+#grab .beam { width: 240vmax; height: 240vmax; left: calc(50vw - 120vmax); top: calc(38vh - 120vmax); background: repeating-conic-gradient(from 0deg, #ffdf7a 0 9deg, #ffb52e 9deg 18deg); animation: turn 14s linear infinite; }
+#grab.cut .beam { background: repeating-conic-gradient(from 0deg, #ff8a4a 0 9deg, #e0431f 9deg 18deg); }
+#grab.crane .beam { background: repeating-conic-gradient(from 0deg, #3d6f8c 0 9deg, #2b5570 9deg 18deg); }
+#grab .board { inset: -2px; background: repeating-linear-gradient(90deg, rgba(40, 20, 6, .2) 0 4px, transparent 4px 13px), radial-gradient(circle at 50% 45%, #a06c37, #5d3a18 85%); filter: drop-shadow(0 0 14px rgba(0, 0, 0, .6)); }
+#grab .board.a { clip-path: polygon(0 0, 100% 0, 100% 27%, 0 63%); animation: tear-a .5s .62s cubic-bezier(.5, 0, .9, .5) both; transform-origin: 0 0; }
+#grab .board.b { clip-path: polygon(0 63%, 100% 27%, 100% 100%, 0 100%); animation: tear-b .5s .62s cubic-bezier(.5, 0, .9, .5) both; transform-origin: 100% 100%; }
+#grab .slit { inset: 0; clip-path: polygon(0 62%, 100% 26%, 100% 28.5%, 0 64.5%); background: #fffbe0; animation: slit .42s .16s linear both, gone .1s .7s both; filter: drop-shadow(0 0 12px #ffe38a); }
+#grab .knife { width: calc(var(--s) * .5); left: 0; top: 63%; margin: calc(var(--s) * -.1) 0 0 calc(var(--s) * -.38); animation: knife .42s .16s linear both, gone .1s .6s both; }
+#grab .boss { width: calc(var(--s) * 1.02); left: 50%; margin-left: calc(var(--s) * -.51); top: 3vh; animation: loom .6s .78s var(--back) both; }
+#grab .boss .brow { transform-box: fill-box; transform-origin: center; } #grab .boss .bl { animation: brow-l .2s 1.15s both; } #grab .boss .br { animation: brow-r .2s 1.15s both; }
+#grab .boss .pupils { animation: search 1.1s 1.2s both; } #grab .boss .mouth { transform-box: fill-box; transform-origin: 50% 0; animation: shout .16s 1.35s 7 alternate both; }
+#grab .me { width: calc(var(--s) * .44); left: 50%; margin-left: calc(var(--s) * -.22); bottom: 3vh; } #grab .me .animal { animation: none; }
+#grab.cut .me { animation: fright .07s 24 alternate, sink .5s 1.1s both; }
+#grab .sweat { position: absolute; width: 9%; height: 15%; top: 6%; left: -6%; border-radius: 50% 50% 50% 50% / 68% 68% 32% 32%; background: #8fdcff; border: 3px solid var(--ink); animation: drip .6s .9s infinite both; } #grab .sweat + .sweat { left: 97%; animation-delay: 1.15s; }
+#grab strong { left: 0; right: 0; bottom: 27vh; text-align: center; font: 700 min(27vw, 17vh)/1 var(--head); color: #fff; text-shadow: 4px 0 var(--ink), -4px 0 var(--ink), 0 4px var(--ink), 0 -4px var(--ink), 3px 3px var(--ink), -3px 3px var(--ink), 3px -3px var(--ink), -3px -3px var(--ink), 0 10px var(--ink), 0 0 30px rgba(0, 0, 0, .5); animation: stamped .32s 1.32s var(--back) both; }
+#grab.cut strong { color: var(--yellow); } #grab.crane strong { font-size: min(23vw, 15vh); color: #b9ef72; bottom: 8vh; animation-delay: 1.5s; } #grab.fooled strong { font-size: min(19vw, 13vh); bottom: auto; top: 9vh; color: var(--yellow); }
+#grab.cut, #grab.crane { animation: leave .35s 2.55s both, rattle .4s 1.3s; }
+#grab.crane .boss { width: calc(var(--s) * .62); left: auto; right: -6vw; top: auto; bottom: 20vh; margin: 0; animation: peer .5s .9s var(--back) both; }
+#grab.crane .crate { width: calc(var(--s) * .62); left: 8vw; bottom: 22vh; } #grab.crane .crate svg { overflow: visible; } #grab.crane .head { animation: panic .08s 9 alternate, hauled 1s .82s cubic-bezier(.6, 0, .8, .4) both; }
+#grab.crane .hook { width: calc(var(--s) * .5); left: calc(8vw + var(--s) * .06); bottom: calc(22vh + var(--s) * .36); } #grab.crane .hook svg { overflow: visible; }
+#grab.crane .open { animation: lower .5s .2s cubic-bezier(.3, 0, .6, 1) both, gone .01s .72s both; } #grab.crane .shut { animation: appear .01s .72s both, hoist 1s .82s cubic-bezier(.6, 0, .8, .4) both; }
+#grab.fooled .me { width: calc(var(--s) * .82); margin-left: calc(var(--s) * -.41); bottom: 20vh; animation: laugh .22s .9s 9 alternate ease-in-out both, burst-in .5s .72s var(--back) backwards; }
+#grab .tongue { position: absolute; left: 44%; top: 74%; width: 15%; height: 24%; background: linear-gradient(90deg, #ff7da4 46%, #e0507f 46% 54%, #ff7da4 54%); border: 5px solid var(--ink); border-top: 0; border-radius: 0 0 50% 50%; transform-origin: 50% 0; animation: lick .2s 1s 9 alternate both; }
+#grab .bit { left: 50%; top: 52%; width: 15px; height: 10px; background: var(--c); animation: scatter 1.5s calc(.74s + var(--i) * 9ms) cubic-bezier(.1, .7, .6, 1) both; }
 #offline { position: fixed; inset: 0 0 auto; background: var(--red); text-align: center; padding: 10px; z-index: 3; }
 @keyframes breathe { 50% { transform: scale(1.025, .97); } }
 @keyframes bop { 0%, 42%, 100% { transform: none; } 12% { transform: scale(1.07, .9); } 26% { transform: translateY(-9%) scale(.97, 1.05); } }
@@ -78,8 +105,33 @@ body[data-order=hop] #hop { animation: call .4s infinite alternate; }
 @keyframes call { to { transform: scale(1.06); } }
 @keyframes turn { to { transform: rotate(360deg); } }
 @keyframes fly { 0% { transform: scale(.2) rotate(-12deg); opacity: 0; } 22% { transform: scale(1.15); opacity: 1; } 60% { transform: none; opacity: 1; } 100% { transform: translateY(-170px) scale(.7); opacity: 0; } }
+@keyframes leave { to { opacity: 0; transform: scale(1.12); } }
+@keyframes gone { to { opacity: 0; } }
+@keyframes appear { from { opacity: 0; } }
+@keyframes slit { from { -webkit-mask: linear-gradient(90deg, #000, transparent 0) 0 0 / 0 100% no-repeat; mask: linear-gradient(90deg, #000, #000) 0 0 / 0 100% no-repeat; } to { -webkit-mask: linear-gradient(#000, #000) 0 0 / 100% 100% no-repeat; mask: linear-gradient(#000, #000) 0 0 / 100% 100% no-repeat; } }
+@keyframes knife { from { transform: translate(0, 0) rotate(-22deg); } to { transform: translate(112vw, -38vh) rotate(-26deg); } }
+@keyframes tear-a { to { transform: translate(-12%, -112%) rotate(-24deg); } }
+@keyframes tear-b { to { transform: translate(12%, 112%) rotate(-20deg); } }
+@keyframes loom { from { transform: translateY(-115%) scale(1.5) rotate(-9deg); } }
+@keyframes peer { from { transform: translateX(120%) rotate(16deg); } }
+@keyframes brow-l { to { transform: translate(6px, 11px) rotate(17deg); } }
+@keyframes brow-r { to { transform: translate(-6px, 11px) rotate(-17deg); } }
+@keyframes search { 0% { transform: none; } 25%, 40% { transform: translate(-9px, 7px); } 60%, 100% { transform: translate(5px, 10px); } }
+@keyframes shout { from { transform: scaleY(.5); } to { transform: scaleY(1.5) scaleX(1.15); } }
+@keyframes fright { from { margin-bottom: 0; rotate: -2.5deg; } to { margin-bottom: 4px; rotate: 2.5deg; } }
+@keyframes sink { to { transform: translateY(26%) scale(.86); } }
+@keyframes drip { 0% { transform: translateY(0) scale(.3); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(190%) scale(1); opacity: 0; } }
+@keyframes stamped { from { transform: scale(4) rotate(-22deg); opacity: 0; } to { transform: rotate(-7deg); } }
+@keyframes rattle { 0%, 100% { translate: 0; } 20% { translate: -13px 8px; } 40% { translate: 12px -9px; } 60% { translate: -8px 5px; } 80% { translate: 6px -3px; } }
+@keyframes lower { from { transform: translateY(-120vh); } }
+@keyframes hoist { 12% { transform: translateY(2%); } to { transform: translateY(calc(var(--s) * -3)); } }
+@keyframes hauled { 12% { transform: translateY(2px) scale(.96, 1.05); } to { transform: translateY(-629px) scale(.92, 1.1); } }
+@keyframes panic { from { translate: -2px 0; } to { translate: 2px 0; } }
+@keyframes burst-in { from { transform: translateY(90%) scale(.3); } }
+@keyframes laugh { from { transform: rotate(-7deg) scale(1.03, .96); } to { transform: rotate(7deg) translateY(-5%) scale(.98, 1.04); } }
+@keyframes lick { from { transform: scaleY(.55); } to { transform: scaleY(1.1) rotate(7deg); } }
+@keyframes scatter { from { transform: scale(0); } 55% { transform: translate(calc(var(--x) * 1.5vw), -42vh) rotate(300deg); } to { transform: translate(calc(var(--x) * 2vw), 62vh) rotate(900deg); } }
 @keyframes yes { 30% { filter: brightness(1.7); } }
-@keyframes no { 0%, 100% { transform: none; } 15%, 55% { transform: translateX(-14px); filter: brightness(1.8); } 35%, 75% { transform: translateX(14px); } }
 @media (orientation: landscape) and (max-height: 560px) {
   #app:not(.calm) { max-width: none; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto 1fr; gap: 8px 14px; }
   #app:not(.calm) .controls { grid-column: 2; grid-row: 1 / 4; }

@@ -76,6 +76,12 @@ export const cutter = (used) => `<svg class="cutter ${used ? 'used' : ''}" viewB
 export const megaphone = () => `<svg class="mega" viewBox="0 0 100 90" aria-hidden="true"><g ${LINE}><path d="M30 34 L82 8 V78 L30 54 Z" fill="#ef3e2f"/><path d="M12 32 H32 V56 H12 Q6 44 12 32 Z" fill="#fff"/><ellipse cx="82" cy="43" rx="9" ry="35" fill="#ffd023"/><path d="M22 56 L28 78 H40 L34 57" fill="#4d5a5e"/><path d="M40 36 L70 21" stroke="#ff9a86" stroke-width="4"/></g></svg>`;
 
 /** A picture ready for a canvas. It is turned into pixels once, because drawing an SVG anew each frame is slow. */
+/** The claw of Jacek's crane, open or closed. Its cable goes on far above the picture. */
+export const claw = (closed = false) => {
+  const arm = (side) => `<g transform="rotate(${side * (closed ? -4 : 24)} ${100 + side * 24} 74)"><path d="M${100 + side * 24} 74 Q${100 + side * 92} 104 ${100 + side * 62} 168 L${100 + side * 30} 186 L${100 + side * 44} 158 Q${100 + side * 62} 116 ${100 + side * 14} 94 Z" fill="#c3ced2"/><path d="M${100 + side * 34} 84 Q${100 + side * 82} 110 ${100 + side * 56} 160" fill="none" stroke="#fff" stroke-width="5" opacity=".7"/></g>`;
+  return `<svg class="claw" viewBox="0 0 200 200" overflow="visible" aria-hidden="true"><g ${LINE}><path d="M100 -1400 V30" fill="none" stroke-width="16"/><path d="M100 -1400 V30" fill="none" stroke="#8d9ca1" stroke-width="7"/>${arm(-1)}${arm(1)}<path d="M66 26 H134 L146 76 H54 Z" fill="#ffd023"/><path d="M64 60 l14 -20 h18 l-14 20 Z M100 60 l14 -20 h16 l-14 20 Z" stroke="none"/><circle cx="100" cy="80" r="15" fill="#ef3e2f"/></g></svg>`;
+};
+
 export const asImage = (svg) => {
   const sheet = document.createElement('canvas');
   sheet.width = 0;

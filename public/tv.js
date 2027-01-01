@@ -19,6 +19,7 @@ let order = null;
 let address = 0;
 let secondsLeft = null;
 let longest = 0;
+let visit = null;
 const scene = createScene($('floor'), $('fx'));
 const send = (m) => link?.send(m);
 const player = (id) => state.players.find((p) => p.id === id);
@@ -244,7 +245,20 @@ const ON = {
     if (m.d === 'play' || m.d === 'final') sound?.fx('lights');
     if (m.d === 'podium') setTimeout(() => sound?.fx('fanfare'), 300);
   },
-  open(m) { scene.open(m.d); sound?.fx('cut'); setTimeout(() => sound?.fx(m.d.kind), 230); },
+  open(m) {
+    const { kind, id, x } = m.d;
+    const crane = kind === 'caught' && state?.phase === 'final';
+    scene.open({ ...m.d, crane });
+    sound?.fx('cut');
+    setTimeout(() => sound?.fx(kind), 230);
+    if (crane) setTimeout(() => sound?.fx('crane'), 650);
+    const p = id && player(id);
+    if (!p) return;
+    // He appears on the side where nothing is happening.
+    $('gotcha').innerHTML = `<div class="${x > 800 ? 'from-left' : 'from-right'} ${kind === 'bait' ? 'fooled' : ''}">${jacek()}<div class="poster">${animal(p.animal)}<p>${esc(p.name)}</p><b>${kind === 'bait' ? 'BAIT!' : crane ? 'RECYCLED' : 'CAUGHT!'}</b></div></div>`;
+    clearTimeout(visit);
+    visit = setTimeout(() => { $('gotcha').innerHTML = ''; }, 2400);
+  },
   snack(m) { scene.snack(m.d); sound?.fx('snack'); },
   reveal(m) { scene.reveal(m.d); },
   sound(m) { sound?.fx(m.d); },
