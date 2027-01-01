@@ -17,7 +17,7 @@ export async function serveSite(folder, base, port) {
     return res.end(body ?? 'Not found');
   });
   const people = new Map();
-  webSockets(server, '/broker', (conn, url) => {
+  webSockets(server, '/broker/peerjs', (conn, url) => {
     const id = url.searchParams.get('id');
     const token = url.searchParams.get('token');
     if (people.has(id) && people.get(id).token !== token) { conn.send({ type: 'ID-TAKEN' }); return conn.end(); }

@@ -23,7 +23,7 @@ One program decides everything: where each box is, who is hiding, who was caught
 | `src/qr.js` | QR codes (version 3, up to 53 bytes) |
 | `server.js`, `src/ws.js`, `src/speech.js` | Only with `npm start`: pages, WebSockets, and recording lines with names |
 | `public/link.js` | Connects a page to the game, in whichever way the site needs |
-| `public/local.js`, `public/peer.js` | Only without a server: the host inside the page, and WebRTC |
+| `public/local.js`, `public/peer.js`, `public/vendor/` | Only without a server: the host inside the page, and WebRTC by PeerJS |
 | `public/tv.*`, `public/phone.*` | The two pages |
 | `public/scene.js`, `art.js`, `intro.js` | The warehouse, all drawings, and the opening film |
 | `public/audio.js`, `band.js`, `tunes.js`, `filmscore.js` | Playback, instruments, and the music |
@@ -47,10 +47,10 @@ One program decides everything: where each box is, who is hiding, who was caught
 GitHub Pages only serves files. `npm run build` copies `public/` and the shared part of `src/` into `site/` and marks the pages with `<meta name="jacek-host" content="browser">`. With that mark:
 
 1. The big screen starts a `Host` inside its own page and picks a room code of five characters.
-2. It registers the code with a *broker*, the public one of the PeerJS project.
+2. With the PeerJS library, it registers the code with a *broker*, the public one of that project.
 3. A phone opens `…/play#CODE` and sends the broker an offer for that code. Both sides exchange what WebRTC needs to find a path.
 4. From then on, everything goes directly from phone to screen, encrypted. The phone leaves the broker.
 
-What others can see: the broker and a public STUN server (Google's) learn the IP addresses of screen and phones, as any website does. Names and the game itself do not pass through them. To use a broker of your own, build with `JP_BROKER=wss://your.host/path npm run build`.
+What others can see: the broker and a public STUN server (Google's) learn the IP addresses of screen and phones, as any website does. Names and the game itself do not pass through them. To use a broker of your own, run [peerjs-server](https://github.com/peers/peerjs-server) and build with `JP_BROKER=wss://your.host/path npm run build`.
 
 Limits: the party ends when the page on the big screen is closed, and browsers slow pages down that are not visible. There is no relay (TURN) server, so phones on networks that forbid direct connections cannot join.

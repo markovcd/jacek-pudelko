@@ -50,6 +50,8 @@ export async function launch(program) {
           throw new Error(`Waited in vain for: ${condition}\nThe page says: ${await page.run('return document.body.innerText.slice(0, 300)')}`);
         },
         go: (to) => c('Page.navigate', { url: to }),
+        /** Runs code in every document before its own scripts. */
+        before: (source) => c('Page.addScriptToEvaluateOnNewDocument', { source }),
         async picture() { return Buffer.from((await c('Page.captureScreenshot', { format: 'png' })).data, 'base64'); },
         close: () => call('Target.closeTarget', { targetId }),
       };

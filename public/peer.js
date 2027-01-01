@@ -2,130 +2,115 @@
 // Somebody has to introduce the two to each other first. That is a "broker": the public one of the PeerJS
 // project, or your own (https://github.com/peers/peerjs-server). It only passes on the first handshake.
 // Names, steering and everything else in the game go straight from phone to screen, encrypted.
-const meta = (name) => document.querySelector(`meta[name="${name}"]`)?.content;
-const BROKER = meta('jacek-broker') || 'wss://0.peerjs.com/peerjs';
-const ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
+const own = document.querySelector('meta[name="jacek-broker"]')?.content; // such as wss://example.com:9000/path
 const PREFIX = 'jacek-pudelko-';
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // without those that look alike
 const MAX_MESSAGE = 4096;
 const MAX_PHONES = 24;
 
-const random = (n, letters = LETTERS) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => letters[b % letters.length]).join('');
+const random = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => LETTERS[b % LETTERS.length]).join('');
 
-function callBroker(id, token, on) {
-  const socket = new WebSocket(`${BROKER}?key=peerjs&id=${encodeURIComponent(id)}&token=${token}&version=1.5.4`);
-  const beat = setInterval(() => { if (socket.readyState === 1) socket.send('{"type":"HEARTBEAT"}'); }, 5000);
-  socket.onmessage = (e) => { let m; try { m = JSON.parse(e.data); } catch { return; } on(m); };
-  socket.onclose = () => { clearInterval(beat); on({ type: 'CLOSED' }); };
-  return {
-    send: (type, dst, payload) => { if (socket.readyState === 1) socket.send(JSON.stringify({ type, dst, payload })); },
-    close: () => { socket.onclose = null; clearInterval(beat); socket.close(); },
-  };
+/** The PeerJS library (MIT licence, see vendor/). Only loaded here, where it is needed. */
+const library = new Promise((resolve, reject) => {
+  const s = document.createElement('script');
+  s.src = 'vendor/peerjs.min.js';
+  s.onload = () => resolve(window.Peer);
+  s.onerror = () => reject(new Error('PeerJS could not be loaded'));
+  document.head.append(s);
+});
+async function meet(id, token) {
+  const Peer = await library;
+  const options = { debug: 0, token, config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] } };
+  if (own) { const u = new URL(own); Object.assign(options, { host: u.hostname, port: Number(u.port) || (u.protocol === 'wss:' ? 443 : 80), path: u.pathname, secure: u.protocol === 'wss:' }); }
+  return new Peer(id, options);
 }
 
-/** Collects route suggestions until the other side's description is known. */
-function routes(pc) {
-  let waiting = [];
-  const add = (c) => pc.addIceCandidate(c).catch(() => {});
-  return { add: (c) => (waiting ? waiting.push(c) : add(c)), ready: () => { const list = waiting ?? []; waiting = null; list.forEach(add); } };
-}
-
-/** Calls `lost` once, when the connection is gone for good. Short gaps are common on Wi-Fi. */
-function watch(pc, channel, lost) {
+/** Calls `lost` once, when a connection is gone for good. Short gaps are common on Wi-Fi. */
+function watch(channel, lost) {
   let timer = null;
   let over = false;
-  const end = () => { if (over) return; over = true; clearTimeout(timer); pc.close(); lost(); };
-  channel.onclose = end;
-  pc.onconnectionstatechange = () => {
+  const end = () => { if (over) return; over = true; clearTimeout(timer); channel.close(); lost(); };
+  channel.on('close', end);
+  channel.on('error', end);
+  const pc = channel.peerConnection;
+  pc?.addEventListener('connectionstatechange', () => {
     clearTimeout(timer);
     if (['failed', 'closed'].includes(pc.connectionState)) end();
     if (pc.connectionState === 'disconnected') timer = setTimeout(end, 5000);
-  };
+  });
   return end;
 }
 
-// ---------- the big screen ----------
-
 /** Opens a room. `onCode` is told its code, `onPhone` gets a connection for each phone. */
 export function openRoom(onPhone, onCode) {
-  const keep = (v) => { try { sessionStorage.setItem('jp-room', JSON.stringify(v)); } catch { /* private mode */ } };
   let room = null;
   try { room = JSON.parse(sessionStorage.getItem('jp-room')); } catch { /* private mode */ } // the code survives a reload
-  const fresh = () => { room = { code: random(5), token: random(16) }; keep(room); };
-  if (!room?.code) fresh();
-  const phones = new Map();
-  let broker = null;
+  let phones = 0;
   let pause = 1000;
 
-  const dial = () => {
-    broker = callBroker(PREFIX + room.code, room.token, async (m) => {
-      if (m.type === 'OPEN') { pause = 1000; onCode(room.code); }
-      if (m.type === 'ID-TAKEN') fresh();
-      // Phones that are already connected do not need the broker, so a gap here does not disturb the game.
-      if (m.type === 'CLOSED') { setTimeout(dial, pause); pause = Math.min(15000, pause * 2); }
-      if (m.type === 'CANDIDATE') phones.get(m.src)?.routes.add(m.payload);
-      if (m.type === 'OFFER' && !phones.has(m.src) && phones.size < MAX_PHONES) answer(m.src, m.payload).catch((e) => { console.error(e); phones.delete(m.src); });
+  const open = async (fresh) => {
+    if (fresh || !room?.code) {
+      room = { code: random(5), token: random(16) };
+      try { sessionStorage.setItem('jp-room', JSON.stringify(room)); } catch { /* private mode */ }
+    }
+    const later = (again) => { setTimeout(again, pause); pause = Math.min(15000, pause * 2); };
+    let peer;
+    try { peer = await meet(PREFIX + room.code, room.token); } catch (e) { console.error(e); return; }
+    peer.on('open', () => { pause = 1000; onCode(room.code); });
+    // Phones that are already connected do not need the broker, so a gap here does not disturb the game.
+    peer.on('disconnected', () => later(() => { if (!peer.destroyed && peer.disconnected) peer.reconnect(); }));
+    peer.on('error', (e) => {
+      if (e.type === 'unavailable-id') { peer.destroy(); later(() => open(true)); }
+    });
+    peer.on('close', () => later(() => open(false)));
+    peer.on('connection', (channel) => {
+      if (phones >= MAX_PHONES) { channel.on('open', () => channel.close()); return; }
+      channel.on('open', () => {
+        phones++;
+        const conn = {
+          onmessage() {}, onclose() {},
+          send(data, droppable) { if (channel.open && !(droppable && channel.dataChannel.bufferedAmount > 65536)) channel.send(JSON.stringify(data)); },
+        };
+        watch(channel, () => { phones--; conn.onclose(); });
+        channel.on('data', (text) => {
+          if (typeof text !== 'string' || text.length > MAX_MESSAGE) return;
+          let m;
+          try { m = JSON.parse(text); } catch { return; }
+          if (m && typeof m === 'object' && m.t !== 'screen') conn.onmessage(m); // nobody else may run the show
+        });
+        onPhone(conn);
+      });
     });
   };
-
-  async function answer(id, offer) {
-    const pc = new RTCPeerConnection(ICE);
-    const known = { routes: routes(pc) };
-    phones.set(id, known);
-    pc.onicecandidate = (e) => { if (e.candidate) broker.send('CANDIDATE', id, e.candidate.toJSON()); };
-    const limit = setTimeout(() => { phones.delete(id); pc.close(); }, 25000);
-    pc.ondatachannel = ({ channel }) => {
-      const conn = {
-        onmessage() {}, onclose() {},
-        send(data, droppable) { if (channel.readyState === 'open' && !(droppable && channel.bufferedAmount > 65536)) channel.send(JSON.stringify(data)); },
-      };
-      watch(pc, channel, () => { phones.delete(id); conn.onclose(); });
-      channel.onmessage = (e) => {
-        if (typeof e.data !== 'string' || e.data.length > MAX_MESSAGE) return;
-        let m;
-        try { m = JSON.parse(e.data); } catch { return; }
-        if (m && typeof m === 'object' && m.t !== 'screen') conn.onmessage(m); // nobody else may run the show
-      };
-      clearTimeout(limit);
-      onPhone(conn);
-    };
-    await pc.setRemoteDescription(offer);
-    known.routes.ready();
-    await pc.setLocalDescription();
-    broker.send('ANSWER', id, { type: pc.localDescription.type, sdp: pc.localDescription.sdp });
-  }
-  dial();
+  open(false);
 }
-
-// ---------- a phone ----------
 
 /** Joins a room. The link closes with the reason 'room' if nobody has opened it. */
 export async function joinRoom(code, link) {
-  const host = PREFIX + code;
-  const pc = new RTCPeerConnection(ICE);
-  const channel = pc.createDataChannel('jacek');
-  const found = routes(pc);
-  let broker = null;
+  const peer = await meet(`${PREFIX}phone-${random(12)}`, random(16));
   let reason;
-  const end = watch(pc, channel, () => { clearTimeout(limit); broker?.close(); link.isOpen = false; link.onclose(reason); });
-  const limit = setTimeout(() => { reason ??= 'slow'; end(); }, 20000);
+  let over = false;
+  const end = () => {
+    if (over) return;
+    over = true;
+    clearTimeout(limit);
+    peer.destroy();
+    link.isOpen = false;
+    link.onclose(reason);
+  };
+  const limit = setTimeout(() => { reason = 'slow'; end(); }, 20000);
   link.close = end;
-  link.send = (m) => { if (channel.readyState === 'open') channel.send(JSON.stringify(m)); };
-  channel.onmessage = (e) => link.onmessage(JSON.parse(e.data));
-  channel.onopen = () => { clearTimeout(limit); broker?.close(); link.isOpen = true; link.onopen(); };
-
-  const mine = [];
-  pc.onicecandidate = (e) => { if (e.candidate) { if (broker?.ready) broker.send('CANDIDATE', host, e.candidate.toJSON()); else mine.push(e.candidate.toJSON()); } };
-  await pc.setLocalDescription();
-  broker = callBroker(`${PREFIX}phone-${random(12)}`, random(16), async (m) => {
-    if (m.type === 'OPEN') {
-      broker.send('OFFER', host, { type: pc.localDescription.type, sdp: pc.localDescription.sdp });
-      broker.ready = true;
-      for (const c of mine) broker.send('CANDIDATE', host, c);
-    }
-    if (m.type === 'ANSWER') { await pc.setRemoteDescription(m.payload); found.ready(); }
-    if (m.type === 'CANDIDATE') found.add(m.payload);
-    if (m.type === 'EXPIRE') { reason = 'room'; end(); }
-    if (m.type === 'CLOSED' && !link.isOpen) { reason ??= 'broker'; end(); }
+  peer.on('error', (e) => { if (e.type === 'peer-unavailable') reason = 'room'; if (!link.isOpen) end(); });
+  peer.on('open', () => {
+    const channel = peer.connect(PREFIX + code, { reliable: true, serialization: 'json' });
+    channel.on('open', () => {
+      clearTimeout(limit);
+      watch(channel, end);
+      channel.on('data', (text) => link.onmessage(JSON.parse(text)));
+      link.send = (m) => { if (channel.open) channel.send(JSON.stringify(m)); };
+      link.isOpen = true;
+      peer.disconnect(); // only from the broker, which has done its part
+      link.onopen();
+    });
   });
 }

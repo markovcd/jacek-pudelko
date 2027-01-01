@@ -57,7 +57,7 @@ Jacek can also say the players' names, with a neural voice that runs on your com
 
 ## What is inside
 
-Everything is made for this game: the drawings are code, the music is calculated note by note, and the 3D film is painted on a canvas. There are no runtime dependencies.
+Everything is made for this game: the drawings are code, the music is calculated note by note, and the 3D film is painted on a canvas. `npm start` has no dependencies; the browser version uses only PeerJS.
 
 | | |
 | --- | --- |
@@ -74,4 +74,4 @@ npm run test:browser  # a whole party without a server, in Chrome
 
 ## Credits
 
-The voice is [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0). In the browser version, screen and phones find each other through the public [PeerJS](https://peerjs.com) broker.
+The voice is [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0). In the browser version, screen and phones find each other through [PeerJS](https://peerjs.com) (MIT) and its public broker.

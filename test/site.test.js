@@ -25,5 +25,5 @@ test('the built site is complete and refers to itself by relative paths', (t) =>
     }
     assert.ok(!/fetch\(['`]\//.test(code), `${f} fetches from the root`);
   }
-  assert.ok(existsSync(join(site, 'voice/lines.json')));
+  for (const f of ['voice/lines.json', 'vendor/peerjs.min.js', 'vendor/peerjs.LICENSE.txt']) assert.ok(existsSync(join(site, f)), f);
 });
