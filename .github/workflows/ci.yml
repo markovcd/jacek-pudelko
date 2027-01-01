@@ -27,13 +27,13 @@ jobs:
       - run: npm run test:browser
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && !github.event.repository.private
         with:
           path: site
 
   publish:
     needs: test
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && !github.event.repository.private # Pages needs a public repository
     runs-on: ubuntu-latest
     permissions:
       pages: write
