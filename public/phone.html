@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#143f36">
+<title>Jacek Pudełko: your box</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='85' font-size='85'>📦</text></svg>">
+<link rel="stylesheet" href="phone.css">
+</head>
+<body>
+<div id="offline" hidden>Lost the warehouse. Reconnecting…</div>
+<form id="join" hidden>
+  <div id="art"></div>
+  <h1 aria-label="Jacek Pudełko"><b>Jacek</b><span></span></h1>
+  <div id="roomrow" hidden><label for="room">Code on the big screen</label><input id="room" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
+  <label for="name">Your name</label>
+  <input id="name" maxlength="12" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="go" required>
+  <p id="problem" role="alert"></p>
+  <button class="btn">Get in the box</button>
+</form>
+<div id="app" hidden>
+  <header><span id="face"></span><b id="who"></b><span id="score"></span><span id="clock" hidden></span></header>
+  <section id="news"><div id="pic"></div><div id="words"><h2 id="title"></h2><p id="text"></p></div></section>
+  <div id="frame" hidden><canvas id="map"></canvas></div>
+  <div id="walk" class="controls" hidden>
+    <div id="stick" aria-label="Walk"><i id="ring"></i><i id="knob"></i><span>Drag to walk</span></div>
+    <button id="hop"><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M30 8 L52 32 H39 V50 H21 V32 H8 Z"/></svg>Hop</button>
+  </div>
+  <div id="inspect" class="controls" hidden>
+    <div id="track" aria-label="Aim"><i id="spot"></i><span>Drag here to aim.<br>Watch the big screen!</span></div>
+    <button id="cut"><span id="blade"></span><b>Cut it open</b></button>
+  </div>
+  <button id="ready" class="btn" hidden></button>
+</div>
+<div id="pop" aria-hidden="true"></div>
+<script type="module" src="phone.js"></script>
+</body>
+</html>

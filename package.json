@@ -1,0 +1,18 @@
+{
+  "name": "jacek-pudelko",
+  "version": "3.0.0",
+  "description": "Jacek Pudełko: a party game for 5 to 8 players hiding in identical cardboard boxes.",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/*.test.js",
+    "test:browser": "node --test test/browser/*.test.js",
+    "build": "node scripts/build-site.js",
+    "voice:install": "node scripts/install-voice.js",
+    "voice:record": "node scripts/record-lines.js"
+  }
+}

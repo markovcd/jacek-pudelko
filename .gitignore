@@ -1,0 +1,8 @@
+node_modules/
+/site/
+/voice/models/
+/voice/recordings/
+/old-version/
+/.claude/
+.DS_Store
+*.log

@@ -1,0 +1,1 @@
+{"name":"jacek-voice","private":true,"type":"module","description":"Optional: the neural voice of Jacek (Kokoro-82M, Apache 2.0). The game also runs without it.","dependencies":{"kokoro-js":"^1.2.1"}}

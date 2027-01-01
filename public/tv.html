@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jacek Pudełko</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='85' font-size='85'>📦</text></svg>">
+<link rel="stylesheet" href="tv.css">
+</head>
+<body>
+<div id="stage">
+  <canvas id="floor"></canvas>
+  <main id="panel"></main>
+  <div id="doors" aria-hidden="true"><i></i><i></i></div>
+  <header id="hud">
+    <div id="monitor"></div>
+    <div id="horn"></div>
+    <p id="caption" aria-live="polite"></p>
+    <div id="status"></div>
+    <div id="clock" hidden></div>
+  </header>
+  <canvas id="fx" width="1" height="1"></canvas>
+  <button id="skip" hidden>Skip the rules</button>
+</div>
+<nav id="tools">
+  <label>Music <input id="volume" type="range" min="0" max="100" value="50"></label>
+  <label><input id="talk" type="checkbox" checked> Narration</label>
+  <button id="again">Play the intro</button>
+  <button id="full">Full screen</button>
+  <button id="stop" hidden>End game</button>
+</nav>
+<div id="offline" hidden>The warehouse is not answering. Reconnecting…</div>
+<div id="film" hidden><canvas></canvas><button>Skip</button></div>
+<button id="open"><span></span><strong>Start the night shift</strong><small>Turns on the sound</small></button>
+<a id="phonelink" href="play" hidden>On a phone? Join a room here</a>
+<script type="module" src="tv.js"></script>
+</body>
+</html>
